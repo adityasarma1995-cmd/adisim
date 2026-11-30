@@ -1996,4 +1996,579 @@
             // Advance cardiac & respiratory phases
             const effHR = state.rhythm === 'VF' ? 240 : Math.max(40, state.hr);
             cardiacPhase = (cardiacPhase + (effHR / 60) * dt) % 1;
-            respPhase
+            respPhase = (respPhase + (Math.max(6, state.rr) / 60) * dt) % 1;
+
+            // Trigger SpO2-pitched QRS beep right at R-wave peak
+            if (lastQrsPhase > 0.25 && cardiacPhase <= 0.25) {
+                // Wrapped around
+            }
+            if (lastQrsPhase < 0.20 && cardiacPhase >= 0.20) {
+                playQRSBeep();
+            }
+            lastQrsPhase = cardiacPhase;
+
+            // Compute ECG Lead II sample
+            let ecg = 0;
+            if (state.defib.shockArtifact > 0) {
+                ecg = (state.defib.shockArtifact % 2 === 0 ? 1.15 : -1.05);
+                state.defib.shockArtifact--;
+            } else if (state.rhythm === 'VF') {
+                ecg = Math.sin(cardiacPhase * Math.PI * 6) * 0.42 + Math.cos(cardiacPhase * Math.PI * 11.3) * 0.28;
+            } else if (state.rhythm === 'VT') {
+                ecg = Math.sin(cardiacPhase * Math.PI * 2) * 0.82 - Math.sin(cardiacPhase * Math.PI * 4) * 0.25;
+            } else {
+                const p = cardiacPhase;
+                if (state.rhythm !== 'SVT' && p > 0.05 && p < 0.14) ecg = 0.16 * Math.sin(((p - 0.05) / 0.09) * Math.PI);
+                else if (p >= 0.16 && p < 0.19) ecg = -0.18;
+                else if (p >= 0.19 && p < 0.23) ecg = 1.05 * Math.sin(((p - 0.19) / 0.04) * Math.PI);
+                else if (p >= 0.23 && p < 0.26) ecg = -0.28;
+                else if (p >= 0.34 && p < 0.54) ecg = 0.28 * Math.sin(((p - 0.34) / 0.20) * Math.PI);
+            }
+
+            // Compute Pleth sample (delayed ~0.18 cycle)
+            const plP = (cardiacPhase + 0.82) % 1;
+            const plethAmp = state.rhythm === 'VF' ? 0.04 : Math.min(1.0, Math.max(0.15, state.pp / 32));
+            const pleth = plethAmp * (Math.pow(Math.sin(plP * Math.PI), 2) * 0.85 + 0.18 * Math.exp(-Math.pow((plP - 0.52) / 0.09, 2)));
+
+            // Compute ART sample (with optional IABP 1:1 diastolic augmentation)
+            const artP = (cardiacPhase + 0.85) % 1;
+            let artNorm = 0.5;
+            if (state.rhythm === 'VF') {
+                artNorm = 0.45 + Math.sin(respPhase * Math.PI * 2) * 0.03;
+            } else {
+                const sysWave = Math.sin(Math.min(1, artP / 0.35) * Math.PI);
+                const dicrotic = 0.22 * Math.exp(-Math.pow((artP - 0.44) / 0.07, 2));
+                const iabpAug = state.iabp ? 0.55 * Math.exp(-Math.pow((artP - 0.52) / 0.11, 2)) : 0;
+                const pulseScale = Math.min(1.0, Math.max(0.06, state.pp / 45));
+                artNorm = 0.25 + pulseScale * (0.62 * (artP < 0.35 ? sysWave : Math.max(0, 1 - (artP - 0.35) / 0.65) * 0.35) + dicrotic + iabpAug);
+            }
+
+            // Compute Capnography / Resp waveform
+            const cap = respPhase < 0.55
+                ? (respPhase < 0.08 ? respPhase / 0.08 : 0.85 + 0.12 * ((respPhase - 0.08) / 0.47))
+                : (respPhase < 0.63 ? Math.max(0, 1 - (respPhase - 0.55) / 0.08) : 0);
+
+            const yECG   = h * 0.14 - ecg * (h * 0.095);
+            const yPleth = h * 0.42 - pleth * (h * 0.14);
+            const yART   = h * 0.70 - artNorm * (h * 0.16);
+            const yCap   = h * 0.94 - cap * (h * 0.13) * Math.min(1, state.etco2 / 40);
+
+            // Clear sweeping erase bar ahead of beam
+            monCtx.fillStyle = '#000000';
+            monCtx.fillRect(nextX, 0, Math.max(14, dx + 10), h);
+
+            // Subtle horizontal dividers
+            monCtx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+            monCtx.lineWidth = 1;
+            [0.25, 0.50, 0.75].forEach(frac => {
+                monCtx.beginPath();
+                monCtx.moveTo(nextX, h * frac);
+                monCtx.lineTo(nextX + Math.max(14, dx + 10), h * frac);
+                monCtx.stroke();
+            });
+
+            if (lastMonPts && nextX >= monSweepX) {
+                const traces = [
+                    [lastMonPts.ecg, yECG, '#4ade80', 1.8],
+                    [lastMonPts.pleth, yPleth, '#67e8f9', 1.7],
+                    [lastMonPts.art, yART, '#fb7185', 1.9],
+                    [lastMonPts.cap, yCap, '#fde047', 1.6]
+                ];
+                traces.forEach(([y1, y2, col, lw]) => {
+                    monCtx.strokeStyle = col;
+                    monCtx.lineWidth = lw;
+                    monCtx.beginPath();
+                    monCtx.moveTo(monSweepX, y1);
+                    monCtx.lineTo(nextX, y2);
+                    monCtx.stroke();
+                });
+
+                // SYNC R-wave marker triangle if SYNC enabled
+                if (state.defib.sync && state.rhythm !== 'VF' && cardiacPhase >= 0.19 && cardiacPhase <= 0.23) {
+                    monCtx.fillStyle = '#facc15';
+                    monCtx.beginPath();
+                    monCtx.moveTo(nextX, h * 0.03);
+                    monCtx.lineTo(nextX - 3, h * 0.01);
+                    monCtx.lineTo(nextX + 3, h * 0.01);
+                    monCtx.closePath();
+                    monCtx.fill();
+                }
+            }
+
+            lastMonPts = { ecg: yECG, pleth: yPleth, art: yART, cap: yCap };
+            monSweepX = nextX;
+        }
+
+        // --- B. ANATOMICAL HUMAN + 4-CHAMBER HEART + NOVALUNG CIRCUIT + WATERSHED + VA-V ---
+        function drawCircuit(dt) {
+            const w = cirCanvas.width;
+            const h = cirCanvas.height;
+            if (w < 20 || h < 20) return;
+
+            const ctx = cirCtx;
+            ctx.clearRect(0, 0, w, h);
+
+            flowAnimPhase = (flowAnimPhase + state.flow * 16 * dt) % 1000;
+            impellerAngle += (state.rpm / 650) * dt;
+
+            const venCol = satToBloodColor(state.sPreOxy);
+            const artCol = satToBloodColor(state.sPostOxy);
+            const ulCol  = satToBloodColor(state.rRadialSpO2);
+            const chatterJit = state.chatter ? (Math.sin(performance.now() * 0.055) * 3.0) : 0;
+
+            // Layout coordinates (Left side: Human body, Right side: DP3 Pump & Novalung Oxygenator)
+            const bodyX = w * 0.31;
+            const headY = h * 0.10;
+            const chestY = h * 0.38;
+            const groinY = h * 0.80;
+
+            const pumpX = w * 0.78;
+            const pumpY = h * 0.74;
+            const oxyX  = w * 0.78;
+            const oxyY  = h * 0.34;
+
+            // 1. Human Silhouette (Head, Neck, Torso, Legs)
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.6;
+            // Head
+            ctx.beginPath();
+            ctx.arc(bodyX, headY, h * 0.062, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // Neck & Torso
+            safeRoundRect(ctx, bodyX - w * 0.16, h * 0.18, w * 0.32, h * 0.48, 26);
+            ctx.fill();
+            ctx.stroke();
+            // Pelvis / Thighs
+            safeRoundRect(ctx, bodyX - w * 0.13, h * 0.64, w * 0.11, h * 0.28, 14);
+            ctx.fill(); ctx.stroke();
+            safeRoundRect(ctx, bodyX + w * 0.02, h * 0.64, w * 0.11, h * 0.28, 14);
+            ctx.fill(); ctx.stroke();
+
+            // 2. Breathing Lungs
+            const breathScale = 1 + Math.sin(respPhase * Math.PI * 2) * 0.04;
+            ctx.fillStyle = 'rgba(30, 58, 138, 0.38)';
+            ctx.strokeStyle = state.baseLung < 35 ? '#f59e0b' : '#38bdf8';
+            ctx.lineWidth = 1.3;
+            // Right Lung (anatomical right = viewer left)
+            ctx.beginPath();
+            ctx.ellipse(bodyX - w * 0.088, chestY, w * 0.056 * breathScale, h * 0.13 * breathScale, 0.08, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            // Left Lung (viewer right)
+            ctx.beginPath();
+            ctx.ellipse(bodyX + w * 0.088, chestY, w * 0.056 * breathScale, h * 0.13 * breathScale, -0.08, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+            // 3. Great Vessels: SVC/IVC (Viewer Left of Midline) & Aorta (Viewer Right of Midline)
+            const vcX = bodyX - w * 0.036;
+            const aoX = bodyX + w * 0.032;
+
+            // SVC + IVC
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 6.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(vcX, h * 0.17); // R. IJ / SVC
+            ctx.lineTo(vcX, groinY);   // IVC -> Femoral Vein
+            ctx.stroke();
+
+            // Aortic Arch + Descending Aorta (Color gradient showing North-South Mixing Zone in Peripheral VA!)
+            const isPeriphVA = (state.mode === 'VA' && state.returnSite === 'fem_a');
+            const wsY = h * 0.28 + state.watershedPos * (groinY - h * 0.30);
+
+            if (isPeriphVA) {
+                const aoGrad = ctx.createLinearGradient(0, h * 0.22, 0, groinY);
+                const wsFrac = Math.max(0.08, Math.min(0.92, (wsY - h * 0.22) / (groinY - h * 0.22)));
+                aoGrad.addColorStop(0, ulCol);
+                aoGrad.addColorStop(Math.max(0, wsFrac - 0.08), ulCol);
+                aoGrad.addColorStop(Math.min(1, wsFrac + 0.08), artCol);
+                aoGrad.addColorStop(1, artCol);
+                ctx.strokeStyle = aoGrad;
+            } else {
+                ctx.strokeStyle = state.mode === 'VV' ? ulCol : artCol;
+            }
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(bodyX + w * 0.005, chestY - h * 0.02);
+            ctx.quadraticCurveTo(bodyX + w * 0.035, h * 0.21, aoX, h * 0.27);
+            ctx.lineTo(aoX, groinY);
+            ctx.stroke();
+
+            // Carotid / Arch branch to brain (shows upper body oxygenation color!)
+            ctx.strokeStyle = ulCol;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(bodyX + w * 0.02, h * 0.23);
+            ctx.lineTo(bodyX + w * 0.015, headY + h * 0.05);
+            ctx.stroke();
+
+            // 4. 4-Chamber Beating Heart (RA, RV, LA, LV)
+            const beatPulse = state.rhythm === 'VF'
+                ? Math.sin(performance.now() * 0.06) * 0.018
+                : (cardiacPhase < 0.25 ? Math.sin((cardiacPhase / 0.25) * Math.PI) * (0.04 + state.lvEjectionFrac * 0.0014) : 0);
+            const hScale = 1 - beatPulse;
+            const heartR = Math.min(w * 0.072, h * 0.082) * hScale;
+
+            ctx.save();
+            ctx.translate(bodyX, chestY + h * 0.015);
+            // RA (top-left)
+            ctx.fillStyle = '#312e81';
+            ctx.strokeStyle = '#818cf8';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.ellipse(-heartR * 0.42, -heartR * 0.36, heartR * 0.45, heartR * 0.40, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // RV (bottom-left)
+            ctx.fillStyle = '#3730a3';
+            ctx.beginPath(); ctx.ellipse(-heartR * 0.34, heartR * 0.38, heartR * 0.46, heartR * 0.48, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // LA (top-right)
+            ctx.fillStyle = '#7f1d1d';
+            ctx.strokeStyle = '#fda4af';
+            ctx.beginPath(); ctx.ellipse(heartR * 0.42, -heartR * 0.36, heartR * 0.44, heartR * 0.38, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // LV (bottom-right)
+            ctx.fillStyle = ulCol;
+            ctx.beginPath(); ctx.ellipse(heartR * 0.38, heartR * 0.40, heartR * 0.50, heartR * 0.54, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            // Chamber Labels
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 9px JetBrains Mono, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('RA', -heartR * 0.42, -heartR * 0.36);
+            ctx.fillText('RV', -heartR * 0.34, heartR * 0.38);
+            ctx.fillText('LA', heartR * 0.42, -heartR * 0.36);
+            ctx.fillText('LV', heartR * 0.38, heartR * 0.40);
+            ctx.restore();
+
+            // 5. Dynamic Aortic Mixing Zone (Watershed) Indicator in Peripheral VA-ECMO
+            if (isPeriphVA) {
+                const nsDiff = Math.round(state.femoralSpO2 - state.rRadialSpO2);
+                const isHarlequin = nsDiff >= 8;
+
+                // Glowing watershed ring on descending aorta
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(aoX, wsY, 7.5, 0, Math.PI * 2);
+                ctx.fillStyle = isHarlequin ? 'rgba(192, 132, 252, 0.95)' : 'rgba(250, 204, 21, 0.9)';
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // Opposing Antegrade (↓) and Retrograde (↑) arrows
+                ctx.font = 'bold 10px Inter, sans-serif';
+                ctx.fillStyle = ulCol;
+                ctx.fillText('↓ LV', aoX + 18, wsY - 12);
+                ctx.fillStyle = '#f87171';
+                ctx.fillText('↑ ECMO', aoX + 24, wsY + 13);
+
+                // Mixing Zone Badge
+                const badgeW = isHarlequin ? 96 : 82;
+                safeRoundRect(ctx, aoX + 12, wsY - 8, badgeW, 16, 4);
+                ctx.fillStyle = isHarlequin ? 'rgba(126, 34, 206, 0.92)' : 'rgba(30, 41, 59, 0.92)';
+                ctx.fill();
+                ctx.strokeStyle = isHarlequin ? '#e879f9' : '#facc15';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 8.5px JetBrains Mono, monospace';
+                ctx.textAlign = 'left';
+                ctx.fillText(isHarlequin ? 'NORTH-SOUTH' : 'MIXING ZONE', aoX + 16, wsY + 0.5);
+                ctx.restore();
+            }
+
+            // 6. Optional Adjuncts on Anatomy: IABP Balloon & LV Vent Cannula
+            if (state.iabp && state.mode !== 'VV') {
+                const inflated = cardiacPhase > 0.35 && cardiacPhase < 0.78;
+                ctx.fillStyle = inflated ? 'rgba(34, 211, 238, 0.85)' : 'rgba(34, 211, 238, 0.35)';
+                ctx.strokeStyle = '#cffafe';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.ellipse(aoX, h * 0.52, inflated ? 6 : 2.5, 16, 0, 0, Math.PI * 2);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#67e8f9';
+                ctx.font = 'bold 8px JetBrains Mono, monospace';
+                ctx.textAlign = 'right';
+                ctx.fillText('IABP', aoX - 9, h * 0.52);
+            }
+
+            if (state.lvVent && state.mode !== 'VV') {
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([4, 3]);
+                ctx.beginPath();
+                ctx.moveTo(bodyX + heartR * 0.55, chestY + heartR * 0.55);
+                ctx.quadraticCurveTo(w * 0.56, h * 0.58, pumpX - 18, pumpY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#fcd34d';
+                ctx.font = 'bold 8.5px JetBrains Mono, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('LV Vent', w * 0.56, h * 0.55);
+            }
+
+            // 7. ECMO Circuit Tubing with Animated Flow Dashes
+            function drawAnimatedTube(pts, color, width, dashColor, reverse = false) {
+                ctx.save();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = width;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(pts[0][0], pts[0][1]);
+                for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+                ctx.stroke();
+
+                // Animated blood cells/flow pulses
+                ctx.strokeStyle = dashColor;
+                ctx.lineWidth = Math.max(2, width * 0.38);
+                ctx.setLineDash([5, 13]);
+                ctx.lineDashOffset = reverse ? flowAnimPhase : -flowAnimPhase;
+                ctx.beginPath();
+                ctx.moveTo(pts[0][0], pts[0][1]);
+                for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.restore();
+            }
+
+            // Drainage Line (Patient -> DP3 Pump)
+            const drainStart = state.drainSite === 'ra_central'
+                ? [bodyX - heartR * 0.4, chestY - heartR * 0.2]
+                : (state.drainSite === 'ij_v' ? [vcX, h * 0.19] : [vcX, groinY]);
+            drawAnimatedTube([
+                drainStart,
+                [w * 0.50, Math.max(drainStart[1], h * 0.74) + chatterJit],
+                [pumpX - 14, pumpY + chatterJit]
+            ], venCol, 7.5, 'rgba(192, 132, 252, 0.85)');
+
+            // Pump -> Oxygenator Line (Pre-Oxy, P2)
+            drawAnimatedTube([
+                [pumpX, pumpY - 14],
+                [oxyX, oxyY + 34]
+            ], venCol, 7, 'rgba(103, 232, 249, 0.85)');
+
+            // Return Line (Oxygenator -> Patient)
+            if (state.mode === 'VAV') {
+                // Y-connector splitting post-oxy oxygenated blood to BOTH Femoral Artery AND R. IJ Vein!
+                const splitX = w * 0.56;
+                const splitY = h * 0.25;
+                // Main trunk from Oxy to Y-split
+                drawAnimatedTube([[oxyX - 18, oxyY - 18], [splitX, splitY]], artCol, 7.5, 'rgba(254, 202, 202, 0.9)');
+                // Upper Venous Limb -> R. IJ Vein (pre-oxygenates right heart!)
+                drawAnimatedTube([[splitX, splitY], [w * 0.44, h * 0.16], [vcX, h * 0.19]], artCol, 5.5, 'rgba(240, 171, 252, 0.95)');
+                // Lower Arterial Limb -> Femoral Artery
+                drawAnimatedTube([[splitX, splitY], [w * 0.54, h * 0.65], [aoX, groinY]], artCol, 6.2, 'rgba(254, 202, 202, 0.9)');
+
+                // Y-Splitter Clamp Badge
+                ctx.fillStyle = '#a21caf';
+                ctx.strokeStyle = '#f5d0fe';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath(); ctx.arc(splitX, splitY, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#f5d0fe';
+                ctx.font = 'bold 8.5px JetBrains Mono, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(`Y-Split (${Math.round(state.vavVenFrac * 100)}% IJ)`, splitX, splitY - 11);
+            } else {
+                const retEnd = state.returnSite === 'aorta_central'
+                    ? [aoX, h * 0.28]
+                    : (state.returnSite === 'axil_a' ? [bodyX + w * 0.11, h * 0.25] : (state.returnSite === 'ij_v_ret' ? [vcX, h * 0.19] : [aoX, groinY]));
+                const midX = w * 0.58;
+                const midY = state.returnSite === 'fem_a' ? h * 0.50 : h * 0.20;
+                drawAnimatedTube([
+                    [oxyX - 18, oxyY - 18],
+                    [midX, midY],
+                    retEnd
+                ], artCol, 7.5, 'rgba(254, 202, 202, 0.92)');
+            }
+
+            // 8. Novalung XLung Oxygenator Drum (Shows Venous -> Arterial color shift!)
+            const oxyW = 46, oxyH = 68;
+            const oxyGrad = ctx.createLinearGradient(0, oxyY + oxyH / 2, 0, oxyY - oxyH / 2);
+            oxyGrad.addColorStop(0, venCol);
+            oxyGrad.addColorStop(1, artCol);
+            safeRoundRect(ctx, oxyX - oxyW / 2, oxyY - oxyH / 2, oxyW, oxyH, 10);
+            ctx.fillStyle = oxyGrad;
+            ctx.fill();
+            ctx.strokeStyle = state.deltaP > 95 ? '#ef4444' : '#cbd5e1';
+            ctx.lineWidth = state.deltaP > 95 ? 2.5 : 1.8;
+            ctx.stroke();
+
+            // Hollow fiber lines inside oxygenator
+            ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+            ctx.lineWidth = 1;
+            for (let i = -14; i <= 14; i += 7) {
+                ctx.beginPath();
+                ctx.moveTo(oxyX + i, oxyY - oxyH / 2 + 8);
+                ctx.lineTo(oxyX + i, oxyY + oxyH / 2 - 8);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 8.5px JetBrains Mono, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('XLung', oxyX, oxyY - 4);
+            ctx.fillStyle = '#fde68a';
+            ctx.fillText(`Δp ${state.deltaP}`, oxyX, oxyY + 8);
+
+            // 9. DP3 Centrifugal Pump Head with Spinning Impeller
+            ctx.save();
+            ctx.translate(pumpX, pumpY);
+            ctx.beginPath();
+            ctx.arc(0, 0, 19, 0, Math.PI * 2);
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.rotate(impellerAngle);
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 2.2;
+            for (let b = 0; b < 4; b++) {
+                ctx.rotate(Math.PI / 2);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(13, 0);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            ctx.fillStyle = '#7dd3fc';
+            ctx.font = 'bold 9px JetBrains Mono, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${state.rpm} RPM`, pumpX, pumpY + 30);
+
+            // Upper/Lower Limb SpO2 Labels directly on Human
+            ctx.font = 'bold 9px JetBrains Mono, monospace';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = state.rRadialSpO2 < 85 ? '#f472b6' : '#67e8f9';
+            ctx.fillText(`UL ${Math.round(state.rRadialSpO2)}%`, bodyX + w * 0.08, headY + 4);
+            ctx.fillStyle = '#6ee7b7';
+            ctx.fillText(`LL ${Math.round(state.femoralSpO2)}%`, bodyX + w * 0.08, groinY + 12);
+        }
+
+        // --- C. XENIOS MULTI-CHANNEL LIVE TREND GRAPH ---
+        function drawTrend() {
+            const w = trdCanvas.width;
+            const h = trdCanvas.height;
+            if (w < 20 || h < 20) return;
+
+            const ctx = trdCtx;
+            ctx.fillStyle = '#111827';
+            ctx.fillRect(0, 0, w, h);
+
+            // Grid lines
+            ctx.strokeStyle = 'rgba(71, 85, 105, 0.35)';
+            ctx.lineWidth = 1;
+            for (let i = 1; i < 4; i++) {
+                ctx.beginPath();
+                ctx.moveTo(0, (h / 4) * i);
+                ctx.lineTo(w, (h / 4) * i);
+                ctx.stroke();
+            }
+
+            const plotSeries = (getter, minV, maxV, color) => {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                trendHistory.forEach((pt, idx) => {
+                    const x = (idx / (trendHistory.length - 1)) * w;
+                    const norm = Math.max(0, Math.min(1, (getter(pt) - minV) / (maxV - minV)));
+                    const y = h - norm * (h - 8) - 4;
+                    if (idx === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+            };
+
+            plotSeries(p => p.p1, -140, 20, '#60a5fa');
+            plotSeries(p => p.flow, 0, 7.5, '#fb923c');
+            plotSeries(p => p.p3, 0, 340, '#e879f9');
+            plotSeries(p => p.p2, 0, 380, '#22d3ee');
+        }
+
+        // =========================================================================
+        // 8. MAIN ANIMATION LOOP & GOOGLE SITES-SAFE INITIALIZATION
+        // =========================================================================
+        function animationLoop(now) {
+            try {
+                const dt = Math.min(0.06, Math.max(0.004, (now - lastFrameTime) / 1000));
+                lastFrameTime = now;
+
+                stepPhysiologicalLag(now);
+                drawMonitorStep(dt);
+                drawCircuit(dt);
+                updatePumpAudio(now);
+
+                if (now - lastTrendTick >= 700) {
+                    lastTrendTick = now;
+                    const jit = state.chatter ? (Math.random() * 14 - 7) : (Math.random() * 2 - 1);
+                    trendHistory.push({
+                        flow: Math.max(0.1, state.flow + (state.chatter ? (Math.random() * 0.5 - 0.25) : 0)),
+                        p1: state.p1 + jit,
+                        p2: state.p2 + jit * 0.5,
+                        p3: state.p3 + jit * 0.4
+                    });
+                    if (trendHistory.length > 60) trendHistory.shift();
+                    drawTrend();
+                }
+            } catch (err) {
+                console.error('ADISIM loop error:', err);
+            }
+            requestAnimationFrame(animationLoop);
+        }
+
+        // Explicit global bindings for Google Sites / sandboxed iframe safety
+        window.setMode = setMode;
+        window.stepVavSplit = stepVavSplit;
+        window.applyScenario = applyScenario;
+        window.onVentModeChange = onVentModeChange;
+        window.stepVent = stepVent;
+        window.stepDefibEnergy = stepDefibEnergy;
+        window.toggleDefibSync = toggleDefibSync;
+        window.triggerRhythm = triggerRhythm;
+        window.chargeDefib = chargeDefib;
+        window.deliverShock = deliverShock;
+        window.stepRPM = stepRPM;
+        window.stepSweep = stepSweep;
+        window.stepFdO2 = stepFdO2;
+        window.stepDrug = stepDrug;
+        window.zeroDrugs = zeroDrugs;
+        window.toggleAdjunct = toggleAdjunct;
+        window.giveFluidBolus = giveFluidBolus;
+        window.givePRBC = givePRBC;
+        window.toggleAudio = toggleAudio;
+        window.toggleAlarmMute = toggleAlarmMute;
+        window.setMobileTab = setMobileTab;
+        window.updateSimulation = updateSimulation;
+
+        let adisimStarted = false;
+        function initADISIM() {
+            if (adisimStarted) return;
+            adisimStarted = true;
+            resizeAllCanvases();
+            applyScenario('cardiogenic_shock');
+            drawTrend();
+
+            if (typeof ResizeObserver !== 'undefined') {
+                const ro = new ResizeObserver(() => resizeAllCanvases());
+                ['monitor-canvas-wrap', 'circuit-canvas-wrap', 'trend-canvas-wrap'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) ro.observe(el);
+                });
+            }
+            window.addEventListener('resize', resizeAllCanvases);
+            setTimeout(resizeAllCanvases, 300);
+            setTimeout(resizeAllCanvases, 1000);
+
+            lastFrameTime = performance.now();
+            requestAnimationFrame(animationLoop);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initADISIM);
+        } else {
+            initADISIM();
+        }
+    </script>
+</body>
+</html>
