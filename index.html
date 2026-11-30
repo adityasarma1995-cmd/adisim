@@ -893,10 +893,10 @@
             },
             oxy_clot: {
                 mode: 'VA', drainSite: 'fem_v', drainSize: 23, returnSite: 'fem_a', returnSize: 17,
-                rpm: 7800, sweep: 6.0, fdo2: 100, volume: 100, hb: 9.0, baseLV: 25, baseLung: 40, baseSVR: 950, baseHR: 118,
+                rpm: 8000, sweep: 6.0, fdo2: 100, volume: 100, hb: 9.0, baseLV: 25, baseLung: 40, baseSVR: 950, baseHR: 118,
                 lvVent: false, iabp: false,
                 drugs: { norad: 0.15, vaso: 0.0, dobut: 0.0, adren: 0.0, dopa: 0.0 },
-                oxyResistance: 6.5, oxyEfficiency: 0.42, recircFraction: 0.0,
+                oxyResistance: 7.5, oxyEfficiency: 0.42, recircFraction: 0.0,
                 note: '<strong class="text-red-300">Oxygenator Thrombosis / Failure:</strong> Clots inside the Novalung fibers spike p2 (&gt;280 mmHg) and Δp (&gt;100 mmHg). Blood exits the oxygenator dark maroon despite 100% FdO₂.'
             },
             recirculation: {
@@ -1300,7 +1300,7 @@
                 }
                 calcFlow = Math.max(0.4, Math.min(7.2, calcFlow));
 
-                const afterloadPressure = state.mode === 'VV' ? 18 : Math.max(40, state.map * 0.9);
+                const afterloadPressure = state.mode === 'VV' ? 18 : Math.max(48, (syncMode === true ? 68 : state.map) * 0.92);
                 const calcP3 = afterloadPressure + (calcFlow * calcFlow * 9.8 * returnFactor);
                 const calcDeltaP = Math.max(8, calcFlow * calcFlow * 2.45 * state.oxyResistance);
                 const calcP2 = calcP3 + calcDeltaP;
@@ -1420,58 +1420,65 @@
 
                 // Oxygenator Gas Exchange & Hemoglobin DO2 effect
                 const hbFactor = Math.max(0.55, Math.min(1.25, state.hb / 10.0));
-                // Sweep-off / low-FdO2 oxygenator transfer: when sweep is minimal (<1.0) & FdO2=21%, gas transfer drops off
                 const sweepTransfer = Math.min(1.0, state.sweep / 1.5);
                 const sPostRaw = 62 + (state.fdo2 / 100) * 38 * state.oxyEfficiency;
 
-                // True Patient Venous Saturation (SvO2) before any VV recirculation
+                // Oxygen extraction (Fick principle: ΔSO2 = VO2 / DO2)
                 const vo2Demand = 0.24 + (tHR > 125 ? 0.04 : 0);
                 const do2Supply = Math.max(0.28, totalFlow * hbFactor * 0.135);
-                let trueSvO2 = Math.max(38, Math.min(82, 96 - (vo2Demand / do2Supply) * 34));
+                const o2Extract = Math.max(14, Math.min(42, (vo2Demand / do2Supply) * 65));
 
-                // Post-oxy saturation blends between trueSvO2 and membrane transfer
-                const sPost = Math.max(65, Math.min(100, trueSvO2 * (1 - sweepTransfer) + sPostRaw * sweepTransfer));
-
-                // Pre-oxygenator (Drainage Cannula) Saturation: inflated by Recirculation in VV-ECMO
-                let effRecirc = 0;
-                let sPre = trueSvO2;
-                if (state.mode === 'VV') {
-                    // Recirculation rises nonlinearly with excessive RPM and low preload
-                    const rpmRecircBoost = Math.max(0, (state.rpm - 6200) / 3000) * 0.22;
-                    const volRecircBoost = Math.max(0, (95 - effPreload) / 50) * 0.12;
-                    effRecirc = Math.max(0.05, Math.min(0.75, state.recircFraction + rpmRecircBoost + volRecircBoost));
-                    sPre = trueSvO2 * (1 - effRecirc) + sPost * effRecirc;
-                }
-
-                // Native Lung Oxygenation (Physiological Pulmonary Shunt Model)
+                // Native Lung Ventilation/Shunt Parameters
                 const peepRecruit = Math.max(-0.04, Math.min(0.10, (state.vent.peep - 5) * 0.012));
                 const edemaShunt = Math.max(0, (tPCWP - 22) * 0.018);
-                const lungFrac = Math.max(0.08, Math.min(0.96, (state.baseLung / 100) + peepRecruit - edemaShunt));
-                const endCapSat = Math.min(100, 95.5 + ((state.vent.fio2 - 21) / 79) * 4.5);
-                const nativeLungSpO2 = Math.max(58, Math.min(100, (lungFrac * endCapSat) + ((1 - lungFrac) * trueSvO2)));
+                const lungFrac = Math.max(0.08, Math.min(0.95, (state.baseLung / 100) + peepRecruit - edemaShunt));
+                const shuntFrac = 1 - lungFrac;
+                const endCapSat = Math.min(100, 97.5 + ((state.vent.fio2 - 21) / 79) * 2.5);
 
-                // Upper (Right Radial) vs Lower (Femoral) SpO2 & Watershed Position
-                let tRRadial, tFemoral, tWatershed;
+                let trueSvO2, sPost, sPre, tRRadial, tFemoral, tWatershed;
+
                 if (state.mode === 'VV') {
-                    // Only NON-recirculated ECMO flow delivers oxygenated blood to the PA
+                    // Recirculation rises with excessive RPM and low preload
+                    const rpmRecircBoost = Math.max(0, (state.rpm - 6200) / 3000) * 0.22;
+                    const volRecircBoost = Math.max(0, (95 - effPreload) / 50) * 0.12;
+                    const effRecirc = Math.max(0.05, Math.min(0.75, state.recircFraction + rpmRecircBoost + volRecircBoost));
+
+                    // Only non-recirculated ECMO flow delivers oxygenated blood to the PA
                     const effEcmoFlow = state.flow * (1 - effRecirc);
-                    const ecmoFrac = Math.min(0.92, effEcmoFlow / Math.max(2.4, nativeCO));
-                    // Mixed PA blood blends TRUE patient venous return with effective oxygenated ECMO return
-                    const mixedPA = (trueSvO2 * (1 - ecmoFrac)) + (sPost * ecmoFrac);
-                    // Native lungs oxygenate the ventilated fraction of mixedPA blood (Shunt Equation)
-                    tRRadial = Math.max(64, Math.min(100, (lungFrac * endCapSat) + ((1 - lungFrac) * mixedPA)));
+                    const ecmoFrac = Math.min(0.90, effEcmoFlow / Math.max(2.4, nativeCO));
+
+                    // Approximate sPost during sweep-off / low-FdO2 vs full support
+                    const approxSvO2 = Math.max(42, Math.min(76, 94 - o2Extract));
+                    sPost = Math.max(65, Math.min(100, approxSvO2 * (1 - sweepTransfer) + sPostRaw * sweepTransfer));
+
+                    // Exact steady-state VV-ECMO Fick + Pulmonary Shunt + Recirculation equation
+                    const denom = Math.max(0.18, 1 - shuntFrac * (1 - ecmoFrac));
+                    const numer = (lungFrac * endCapSat) + (shuntFrac * ecmoFrac * sPost) - (shuntFrac * (1 - ecmoFrac) * o2Extract);
+                    tRRadial = Math.max(60, Math.min(100, numer / denom));
                     tFemoral = tRRadial;
                     tWatershed = 0.5;
-                } else if (state.mode === 'CENTRAL' || state.returnSite === 'aorta_central' || state.returnSite === 'axil_a') {
-                    tRRadial = Math.max(70, Math.min(100, sPost * 0.88 + nativeLungSpO2 * 0.12));
-                    tFemoral = sPost;
-                    tWatershed = 0.18;
+
+                    // True patient SvO2 vs recirculated pre-oxygenator tubing saturation (SpreO2)
+                    trueSvO2 = Math.max(38, Math.min(78, tRRadial - o2Extract));
+                    sPre = Math.max(38, Math.min(98, trueSvO2 * (1 - effRecirc) + sPost * effRecirc));
                 } else {
-                    // Peripheral Femoral VA-ECMO Watershed Mixing
-                    const flowRatio = state.flow / Math.max(0.5, state.flow + nativeCO);
-                    tWatershed = Math.max(0.18, Math.min(0.82, 0.90 - flowRatio * 0.72));
-                    tRRadial = Math.max(62, Math.min(100, nativeLungSpO2 * (1 - flowRatio * 0.35) + sPost * (flowRatio * 0.35)));
-                    tFemoral = sPost;
+                    // VA-ECMO & Central VA-ECMO
+                    trueSvO2 = Math.max(38, Math.min(78, 94 - o2Extract));
+                    sPost = Math.max(65, Math.min(100, trueSvO2 * (1 - sweepTransfer) + sPostRaw * sweepTransfer));
+                    sPre = trueSvO2;
+
+                    const nativeLungSpO2 = Math.max(58, Math.min(100, (lungFrac * endCapSat) + (shuntFrac * trueSvO2)));
+                    if (state.mode === 'CENTRAL' || state.returnSite === 'aorta_central' || state.returnSite === 'axil_a') {
+                        tRRadial = Math.max(70, Math.min(100, sPost * 0.88 + nativeLungSpO2 * 0.12));
+                        tFemoral = sPost;
+                        tWatershed = 0.18;
+                    } else {
+                        // Peripheral Femoral VA-ECMO Watershed Mixing
+                        const flowRatio = state.flow / Math.max(0.5, state.flow + nativeCO);
+                        tWatershed = Math.max(0.18, Math.min(0.82, 0.90 - flowRatio * 0.72));
+                        tRRadial = Math.max(62, Math.min(100, nativeLungSpO2 * (1 - flowRatio * 0.35) + sPost * (flowRatio * 0.35)));
+                        tFemoral = sPost;
+                    }
                 }
 
                 if (state.scenario === 'photo_shock' && state.rpm === 6100 && state.vent.fio2 === 50 && state.fdo2 === 80 && !state.lvVent && !state.iabp && state.rhythm === 'SVT') {
@@ -1481,7 +1488,42 @@
                 // PaCO2, ETCO2 & Respiratory Rate
                 const ventClearance = state.vent.mv * (0.35 + (state.baseLung / 100) * 0.65);
                 const sweepClearance = state.sweep * 1.45 * state.oxyEfficiency;
-                const tPaCO2 = Math.max(22, Math.min(82, 74 - (sweepClearance * 4.2) - (ventClearance * 2.6)));
+                const tPaCO2 = Math.max(22, Math.min(82, 78 - (sweepClearance * 4.8) - (ventClearance * 6.2)));
+                const tETCO2 = Math.max(14, Math.min(70, tPaCO2 - (state.mode === 'VV' ? 4 : 6)));
+                let tRR = state.vent.mode === 'PSV'
+                    ? Math.max(10, Math.min(34, state.vent.rr + Math.max(0, (tPaCO2 - 42) * 0.25)))
+                    : Math.max(state.vent.rr, Math.min(34, state.vent.rr + Math.max(0, (tPaCO2 - 42) * 0.35) + (tRRadial < 86 ? 6 : 0)));
+                if (state.scenario === 'photo_shock' && state.rpm === 6100 && state.rhythm === 'SVT' && state.vent.rr === 12) {
+                    tRR = 23;
+                }
+
+                // Target Serum Lactate (drifts slowly in stepPhysiologicalLag over ~45–70s)
+                const perfIndex = (tMAP / 65) * (totalFlow / 4.2) * hbFactor * (tRRadial / 92);
+                let tLactate = Math.max(1.0, Math.min(12.5, 1.4 + Math.max(0, 1.15 - perfIndex) * 7.8 + (state.rhythm === 'VF' ? 3.8 : state.rhythm === 'VT' ? 2.6 : 0)));
+                if (state.scenario === 'photo_shock' && state.rpm === 6100 && state.rhythm === 'SVT' && d.dobut === 0 && !state.iabp && !state.lvVent) {
+                    tLactate = 6.4;
+                }
+
+                const target = {
+                    hr: tHR,
+                    sys: tSys,
+                    dia: tDia,
+                    map: tMAP,
+                    pp: tPP,
+                    rr: tRR,
+                    etco2: tETCO2,
+                    svr: tSVR,
+                    pcwp: tPCWP,
+                    lactate: tLactate,
+                    paco2: tPaCO2,
+                    sPreOxy: sPre,
+                    sPostOxy: sPost,
+                    rRadialSpO2: tRRadial,
+                    femoralSpO2: tFemoral,
+                    lvEjectionFrac: tLVEF,
+                    watershedPos: tWatershed
+                };
+
                 if (syncMode === true) {
                     // Full scenario load: initialize all vitals + metabolic baseline immediately
                     physioQueue = [];
