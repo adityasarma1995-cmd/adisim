@@ -22,21 +22,18 @@
         .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
         .panel-glow { box-shadow: 0 0 18px rgba(14, 165, 233, 0.14); }
 
-        /* Alarm Pulse */
         @keyframes alarmBlink {
             0%, 100% { background-color: #dc2626; color: #ffffff; }
             50% { background-color: #7f1d1d; color: #fecaca; }
         }
         .alarm-blink { animation: alarmBlink 1.1s infinite; }
 
-        /* Shock Flash */
         @keyframes shockFlash {
             0% { box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.95) inset; }
             100% { box-shadow: none; }
         }
         .shock-flash { animation: shockFlash 0.45s ease-out; }
 
-        /* Range Sliders */
         input[type="range"] {
             -webkit-appearance: none;
             appearance: none;
@@ -66,14 +63,12 @@
             cursor: pointer;
         }
 
-        /* Touch-friendly slider thumbs on mobile/tablets */
         @media (pointer: coarse) {
             input[type="range"] { height: 8px; }
             input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; }
             input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
         }
 
-        /* Explicit fallback heights so canvases render reliably inside Google Sites iframes */
         #monitor-canvas-wrap { min-height: 210px; }
         #circuit-canvas-wrap { min-height: 310px; }
         #trend-canvas-wrap { min-height: 82px; }
@@ -93,6 +88,7 @@
             <!-- Mode Switch -->
             <div class="flex bg-slate-900 p-0.5 rounded-md border border-slate-700 text-xs font-bold">
                 <button id="btn-mode-VA" onclick="setMode('VA')" class="px-2.5 py-1.5 xl:py-1 rounded bg-rose-600 text-white transition">VA-ECMO</button>
+                <button id="btn-mode-VAV" onclick="setMode('VAV')" class="px-2.5 py-1.5 xl:py-1 rounded text-slate-200 hover:text-white transition">VA-V</button>
                 <button id="btn-mode-VV" onclick="setMode('VV')" class="px-2.5 py-1.5 xl:py-1 rounded text-slate-200 hover:text-white transition">VV-ECMO</button>
                 <button id="btn-mode-CENTRAL" onclick="setMode('CENTRAL')" class="px-2.5 py-1.5 xl:py-1 rounded text-slate-200 hover:text-white transition">Central VA</button>
             </div>
@@ -102,11 +98,12 @@
         <div class="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
             <span class="text-xs uppercase font-bold text-sky-200 shrink-0">Scenario:</span>
             <select id="scenario-select" onchange="applyScenario(this.value)" class="w-full sm:w-auto max-w-full min-w-0 bg-slate-900 border border-sky-400/60 text-white text-xs font-semibold rounded-md px-2.5 py-1.5 xl:py-1 focus:outline-none focus:border-sky-300">
-                <optgroup label="VA-ECMO Scenarios">
+                <optgroup label="VA &amp; VA-V ECMO Scenarios">
                     <option value="cardiogenic_shock" selected>VA-ECMO: Refractory Cardiogenic Shock (SCAI-E)</option>
                     <option value="va_stable">VA-ECMO: Stabilized Support</option>
                     <option value="lv_distension">VA-ECMO: LV Distension &amp; Pulmonary Edema</option>
                     <option value="harlequin">VA-ECMO: North-South (Harlequin) Syndrome</option>
+                    <option value="vav_hybrid">VA-V ECMO: Hybrid Rescue for North-South Syndrome</option>
                     <option value="hypovolemia">VA-ECMO: Suction / Chatter &amp; Hypovolemia</option>
                     <option value="oxy_clot">VA-ECMO: Oxygenator Thrombosis / Failure</option>
                 </optgroup>
@@ -140,9 +137,8 @@
         </div>
     </header>
 
-    <!-- ================= MOBILE & TABLET STICKY TAB BAR + LIVE MINI-VITALS (HIDDEN ON DESKTOP XL) ================= -->
+    <!-- ================= MOBILE & TABLET STICKY TAB BAR + LIVE MINI-VITALS ================= -->
     <div class="xl:hidden sticky top-0 z-30 bg-slate-950/95 backdrop-blur border-b border-slate-700 px-2 py-1.5 flex flex-col gap-1.5 shrink-0">
-        <!-- Live Mini Vitals Strip so vitals stay visible while adjusting ECMO/Vent on phones -->
         <div class="grid grid-cols-5 gap-1 text-center mono text-[11px] bg-black/80 border border-slate-700 rounded-md py-1 px-1">
             <div><span class="text-slate-400">HR </span><strong id="mob-hr" class="text-emerald-400">142</strong></div>
             <div><span class="text-slate-400">SpO₂ </span><strong id="mob-spo2" class="text-cyan-300">74</strong>%</div>
@@ -150,7 +146,6 @@
             <div><span class="text-slate-400">Flow </span><strong id="mob-flow" class="text-orange-400">3.4</strong></div>
             <div><span class="text-slate-400">RPM </span><strong id="mob-rpm" class="text-sky-300">6100</strong></div>
         </div>
-        <!-- Mobile Panel Switcher -->
         <div class="grid grid-cols-4 gap-1 text-xs font-bold">
             <button id="mob-tab-all" onclick="setMobileTab('all')" class="py-1.5 rounded-md bg-sky-600 text-white transition">All Views</button>
             <button id="mob-tab-monitor" onclick="setMobileTab('monitor')" class="py-1.5 rounded-md bg-slate-800 text-slate-200 transition">Monitor</button>
@@ -163,13 +158,12 @@
     <main class="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-2 xl:gap-1.5 p-2 xl:p-1.5 min-h-0 overflow-y-auto xl:overflow-hidden">
 
         <!-- =================================================================== -->
-        <!-- COLUMN 1 (LEFT, 4 cols): LARGER MULTIPARA + DEFIB + MINI INFUSIONS  -->
+        <!-- COLUMN 1 (LEFT, 4 cols): MULTIPARA MONITOR + DEFIB + MINI INFUSIONS -->
         <!-- =================================================================== -->
         <section id="col-monitor" class="xl:col-span-4 flex flex-col gap-2 xl:gap-1.5 min-h-0">
 
             <!-- PHILIPS INTELLIVUE MX430 STYLE MULTIPARA MONITOR -->
             <div id="monitor-bezel" class="bg-[#05070c] border-2 border-slate-600 rounded-xl p-1.5 flex-1 flex flex-col panel-glow min-h-[290px]">
-                <!-- Monitor Top Header & Alarm Bar -->
                 <div class="flex items-center justify-between border-b border-slate-700 pb-1 mb-1 shrink-0">
                     <div class="flex items-center gap-1.5">
                         <span class="text-xs font-extrabold tracking-wider text-white">IntelliVue <span class="text-slate-300">MX430</span></span>
@@ -188,10 +182,8 @@
 
                 <!-- Live Waveform Canvas + Numeric Vitals Panel -->
                 <div class="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-1.5 min-h-0">
-                    <!-- Left: Live Sweeping Oscilloscope Canvas -->
                     <div id="monitor-canvas-wrap" class="sm:col-span-8 bg-black rounded-lg border border-slate-700 relative overflow-hidden">
                         <canvas id="monitorCanvas" class="w-full h-full block"></canvas>
-                        <!-- Trace Labels Overlay -->
                         <div class="absolute top-1 left-1.5 text-[10px] font-extrabold text-emerald-400 pointer-events-none flex items-center gap-1.5">
                             <span>II</span>
                             <span id="sync-lbl" class="hidden px-1 rounded bg-amber-500 text-black text-[9px] font-extrabold">SYNC</span>
@@ -201,7 +193,6 @@
                         <div class="absolute top-[77%] left-1.5 text-[10px] font-extrabold text-yellow-300 pointer-events-none">CO₂ / Resp</div>
                     </div>
 
-                    <!-- Right: Bright Numeric Vitals Stack (2x2 grid on narrow phones, vertical stack on sm+) -->
                     <div class="sm:col-span-4 grid grid-cols-2 sm:flex sm:flex-col justify-between gap-1 mono">
                         <!-- HR -->
                         <div class="bg-black/90 border border-slate-700 rounded-md px-2 py-1 sm:py-0.5 flex flex-col justify-center">
@@ -210,12 +201,18 @@
                             </div>
                             <div id="mon-hr" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 leading-tight text-right">142</div>
                         </div>
-                        <!-- SpO2 -->
+                        <!-- SpO2 (Upper Limb R.Rad + Lower Limb Femoral) -->
                         <div class="bg-black/90 border border-slate-700 rounded-md px-2 py-1 sm:py-0.5 flex flex-col justify-center">
-                            <div class="flex justify-between text-[10px] font-bold text-cyan-300 leading-none">
-                                <span>SpO₂</span><span>R.Rad</span>
+                            <div class="flex justify-between items-center text-[10px] font-bold text-cyan-300 leading-none">
+                                <span>SpO₂ UL</span>
+                                <span id="mon-ns-badge" class="hidden px-1 py-0.2 rounded bg-purple-700 text-white text-[8px] font-extrabold animate-pulse">N-S Δ</span>
+                                <span id="mon-spo2-ul-lbl">R.Rad</span>
                             </div>
                             <div id="mon-spo2" class="text-2xl sm:text-3xl font-extrabold text-cyan-300 leading-tight text-right">74</div>
+                            <div class="flex justify-between items-center border-t border-slate-800 pt-0.5 mt-0.5 text-[10px] font-bold leading-none">
+                                <span class="text-emerald-300">LL (Fem)</span>
+                                <span class="text-emerald-300 text-xs font-extrabold"><span id="mon-spo2-lower">99</span>%</span>
+                            </div>
                         </div>
                         <!-- ART BP -->
                         <div class="bg-black/90 border border-slate-700 rounded-md px-2 py-1 sm:py-0.5 flex flex-col justify-center">
@@ -274,7 +271,6 @@
                         <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">⚡ Defibrillator</span>
                         <span id="defib-status" class="mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-950 text-slate-200 border border-slate-700">STANDBY</span>
                     </div>
-                    <!-- Trigger Arrhythmia Sim Buttons -->
                     <div class="flex items-center gap-1 text-[11px] font-bold">
                         <span class="text-slate-300">Sim:</span>
                         <button onclick="triggerRhythm('SVT')" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-amber-800 text-amber-200 border border-slate-600">SVT</button>
@@ -284,31 +280,27 @@
                 </div>
 
                 <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5">
-                    <!-- Energy Selector -->
                     <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-700">
                         <button onclick="stepDefibEnergy(-50)" class="w-7 h-7 xl:w-5 xl:h-5 rounded bg-slate-800 hover:bg-slate-700 text-white text-sm xl:text-xs font-bold leading-none">-</button>
                         <span class="mono text-xs font-extrabold text-amber-300 w-10 text-center"><span id="defib-energy">150</span>J</span>
                         <button onclick="stepDefibEnergy(50)" class="w-7 h-7 xl:w-5 xl:h-5 rounded bg-slate-800 hover:bg-slate-700 text-white text-sm xl:text-xs font-bold leading-none">+</button>
                     </div>
 
-                    <!-- Sync Button -->
                     <button id="btn-defib-sync" onclick="toggleDefibSync()" class="px-2.5 py-1.5 xl:px-2 xl:py-1 rounded-lg text-[11px] font-bold border border-slate-600 bg-slate-950 text-slate-100 hover:border-amber-400 transition">
                         SYNC: OFF
                     </button>
 
-                    <!-- Charge Button -->
                     <button id="btn-defib-charge" onclick="chargeDefib()" class="flex-1 py-1.5 xl:py-1 rounded-lg text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
                         CHARGE
                     </button>
 
-                    <!-- Shock Button -->
                     <button id="btn-defib-shock" onclick="deliverShock()" disabled class="flex-1 py-1.5 xl:py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed transition">
                         ⚡ SHOCK
                     </button>
                 </div>
             </div>
 
-            <!-- COMPACT MINI VASOACTIVE & INOTROPE SYRINGE DOCK (CORRECTED ICU DOSES & UNITS) -->
+            <!-- COMPACT MINI VASOACTIVE & INOTROPE SYRINGE DOCK -->
             <div class="bg-slate-900 border border-slate-700 rounded-xl p-1.5 shrink-0">
                 <div class="flex items-center justify-between mb-1">
                     <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">Infusions <span class="text-[10px] font-semibold text-slate-300 normal-case">(µg/kg/min • Vaso: U/min)</span></h2>
@@ -316,7 +308,6 @@
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 xl:gap-1">
-                    <!-- 1. Noradrenaline (0.00 - 2.00 mcg/kg/min) -->
                     <div class="bg-slate-950 border border-slate-700 rounded px-2 xl:px-1.5 py-1.5 xl:py-1 flex items-center justify-between">
                         <div>
                             <div class="text-xs xl:text-[11px] font-bold text-purple-300 leading-none">Norad</div>
@@ -330,7 +321,6 @@
                         <input type="hidden" id="drug-norad" min="0" max="2.0" value="0.25">
                     </div>
 
-                    <!-- 2. Vasopressin (0.00 - 0.04 U/min) -->
                     <div class="bg-slate-950 border border-slate-700 rounded px-2 xl:px-1.5 py-1.5 xl:py-1 flex items-center justify-between">
                         <div>
                             <div class="text-xs xl:text-[11px] font-bold text-amber-300 leading-none">Vaso</div>
@@ -344,7 +334,6 @@
                         <input type="hidden" id="drug-vaso" min="0" max="0.04" value="0.03">
                     </div>
 
-                    <!-- 3. Dobutamine (0.0 - 20.0 mcg/kg/min) -->
                     <div class="bg-slate-950 border border-slate-700 rounded px-2 xl:px-1.5 py-1.5 xl:py-1 flex items-center justify-between">
                         <div>
                             <div class="text-xs xl:text-[11px] font-bold text-emerald-300 leading-none">Dobut</div>
@@ -358,7 +347,6 @@
                         <input type="hidden" id="drug-dobut" min="0" max="20" value="0">
                     </div>
 
-                    <!-- 4. Adrenaline (0.00 - 1.00 mcg/kg/min) -->
                     <div class="bg-slate-950 border border-slate-700 rounded px-2 xl:px-1.5 py-1.5 xl:py-1 flex items-center justify-between">
                         <div>
                             <div class="text-xs xl:text-[11px] font-bold text-rose-300 leading-none">Adren</div>
@@ -372,7 +360,6 @@
                         <input type="hidden" id="drug-adren" min="0" max="1.0" value="0.05">
                     </div>
 
-                    <!-- 5. Dopamine (0.0 - 20.0 mcg/kg/min) -->
                     <div class="sm:col-span-2 bg-slate-950 border border-slate-700 rounded px-2 py-1.5 xl:py-1 flex items-center justify-between">
                         <span class="text-xs xl:text-[11px] font-bold text-sky-300">Dopamine <span class="text-[10px] font-semibold text-slate-300">(µg/kg/min)</span></span>
                         <div class="flex items-center gap-1.5 xl:gap-1">
@@ -391,7 +378,6 @@
         <!-- =================================================================== -->
         <section id="col-circuit" class="xl:col-span-4 flex flex-col gap-2 xl:gap-1.5 min-h-0">
 
-            <!-- LIVE ANATOMICAL & ECMO CIRCUIT ANIMATION CANVAS -->
             <div class="bg-slate-900 border border-slate-700 rounded-xl p-1.5 flex-1 flex flex-col min-h-[340px]">
                 <div class="flex items-center justify-between mb-1 px-1 shrink-0">
                     <span id="circuit-subtitle" class="text-xs font-extrabold uppercase tracking-wider text-rose-300">Peripheral VA-ECMO (Fem-Fem)</span>
@@ -405,7 +391,6 @@
                     <canvas id="circuitCanvas" class="w-full h-full block"></canvas>
                 </div>
 
-                <!-- Clinical Insight Banner -->
                 <div id="clinical-notes" class="mt-1 px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs leading-snug text-slate-100 shrink-0">
                     <strong class="text-rose-300">Refractory Cardiogenic Shock (SCAI-E):</strong> Severe biventricular failure with narrow pulse pressure (59/54 mmHg, PP 5), SV tachycardia (HR 142), Hb 8.8 g/dL, and upper-body hypoxemia (SpO₂ 74%). Step up RPM, cardiovert SVT, transfuse PRBC, or add Dobutamine / IABP / LV Vent.
                 </div>
@@ -414,7 +399,6 @@
             <!-- CANNULA SITE, FRENCH SIZE & PATIENT PHYSIOLOGY CONFIGURATOR -->
             <div class="bg-slate-900 border border-slate-700 rounded-xl p-2 shrink-0">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-2 xl:mb-1.5">
-                    <!-- Drainage Cannula -->
                     <div class="bg-slate-950 p-1.5 rounded-lg border border-slate-700">
                         <div class="text-[11px] font-extrabold text-purple-300 uppercase mb-1">Drainage Cannula</div>
                         <div class="grid grid-cols-12 gap-1">
@@ -435,15 +419,23 @@
                         </div>
                     </div>
 
-                    <!-- Return Cannula -->
                     <div class="bg-slate-950 p-1.5 rounded-lg border border-slate-700">
-                        <div class="text-[11px] font-extrabold text-rose-300 uppercase mb-1">Return Cannula</div>
+                        <div class="flex items-center justify-between mb-1">
+                            <div class="text-[11px] font-extrabold text-rose-300 uppercase">Return Cannula</div>
+                            <div id="vav-split-ctrl" class="hidden items-center gap-1 text-[10px] mono font-bold">
+                                <span class="text-fuchsia-300">IJ:</span>
+                                <button onclick="stepVavSplit(-5)" class="w-4 h-4 rounded bg-slate-800 hover:bg-slate-700 text-white leading-none">-</button>
+                                <span id="lbl-vav-split" class="text-white">35%</span>
+                                <button onclick="stepVavSplit(5)" class="w-4 h-4 rounded bg-fuchsia-700 hover:bg-fuchsia-600 text-white leading-none">+</button>
+                            </div>
+                        </div>
                         <div class="grid grid-cols-12 gap-1">
                             <select id="return-site" onchange="updateSimulation()" class="col-span-7 bg-slate-900 border border-slate-600 rounded text-xs font-semibold px-1 py-0.5 text-white">
                                 <option value="fem_a">Femoral Artery</option>
                                 <option value="axil_a">Axillary Artery</option>
                                 <option value="aorta_central">Asc. Aorta (Central)</option>
                                 <option value="ij_v_ret">R. IJ Vein (VV)</option>
+                                <option value="vav_split">Fem Art + R.IJ (VA-V)</option>
                             </select>
                             <select id="return-size" onchange="updateSimulation()" class="col-span-5 bg-slate-900 border border-slate-600 rounded text-xs px-1 py-0.5 text-rose-200 font-extrabold mono">
                                 <option value="15">15 Fr</option>
@@ -457,7 +449,6 @@
                     </div>
                 </div>
 
-                <!-- Patient Preload & Native Heart/Lung Sliders -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 xl:gap-1.5 text-[11px]">
                     <div class="bg-slate-950 px-2 py-1.5 xl:py-1 rounded border border-slate-700">
                         <div class="flex justify-between mb-0.5 font-semibold">
@@ -491,7 +482,6 @@
 
             <!-- XENIOS / NOVALUNG CONSOLE REPLICA -->
             <div class="bg-[#181c24] border-2 border-slate-600 rounded-xl p-1.5 flex-1 flex flex-col panel-glow min-h-0">
-                <!-- Console Header -->
                 <div class="flex items-center justify-between border-b border-slate-700 pb-1 mb-1 shrink-0">
                     <div>
                         <span class="text-base font-extrabold tracking-tight text-orange-400">novalung</span>
@@ -503,9 +493,7 @@
                     </div>
                 </div>
 
-                <!-- Primary Xenios Readout Grid (Flow, Speed, P1, P2, P3, ΔP) -->
                 <div class="grid grid-cols-12 gap-1.5 mb-1 shrink-0">
-                    <!-- Left Block: Flow & Speed -->
                     <div class="col-span-6 flex flex-col gap-1">
                         <div class="bg-[#0d1117] border border-slate-600 rounded-lg px-2 py-1">
                             <div class="flex justify-between items-center text-[11px] font-semibold text-slate-200">
@@ -528,7 +516,6 @@
                         </div>
                     </div>
 
-                    <!-- Right Block: P1, P2, P3, ΔP -->
                     <div class="col-span-6 flex flex-col justify-between gap-1">
                         <div id="box-p1" class="bg-[#0d1117] border border-slate-600 rounded-md px-2 py-0.5 flex items-center justify-between">
                             <span class="text-xs font-extrabold text-blue-300">p1 <span class="font-semibold text-slate-300">(Ven)</span></span>
@@ -549,7 +536,6 @@
                     </div>
                 </div>
 
-                <!-- Step-by-Step Interactive Speed / Flow Control Panel -->
                 <div class="bg-[#0d1117] border border-slate-600 rounded-lg px-2 py-1.5 xl:py-1 mb-1 shrink-0">
                     <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5 xl:mb-1">
                         <span class="text-[11px] font-extrabold uppercase text-slate-200">Pump RPM Control</span>
@@ -563,7 +549,6 @@
                     <input type="range" id="ctrl-rpm" min="1500" max="9500" step="50" value="6100" oninput="updateSimulation()">
                 </div>
 
-                <!-- Live Scrolling Xenios Multi-Channel Trend Graph -->
                 <div class="flex-1 flex flex-col min-h-[75px] bg-[#0b0e14] border border-slate-600 rounded-lg p-1">
                     <div class="flex items-center justify-between text-[11px] mb-0.5 px-1">
                         <div class="flex gap-2.5 font-extrabold">
@@ -610,7 +595,6 @@
 
             <!-- MAQUET SERVO-U MECHANICAL VENTILATOR MODULE (WITH PSV MODE) -->
             <div class="bg-[#0d161b] border-2 border-teal-600/80 rounded-xl p-1.5 shrink-0 panel-glow">
-                <!-- Maquet Header & Mode Selector -->
                 <div class="flex items-center justify-between border-b border-teal-800 pb-1 mb-1">
                     <div class="flex items-center gap-1.5">
                         <span class="text-sm font-extrabold tracking-wider text-teal-300">MAQUET</span>
@@ -625,7 +609,6 @@
                     </select>
                 </div>
 
-                <!-- Maquet Live Measured Readouts Strip -->
                 <div class="grid grid-cols-4 gap-1 mb-1 text-center mono">
                     <div class="bg-black/80 border border-teal-800 rounded py-0.5">
                         <div class="text-[10px] font-bold text-amber-300">Ppeak</div>
@@ -645,7 +628,6 @@
                     </div>
                 </div>
 
-                <!-- Maquet Interactive Dial Controls -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 xl:gap-1">
                     <div class="bg-slate-950 border border-slate-700 rounded p-1.5 xl:p-1 text-center">
                         <div class="text-[10px] text-slate-200 font-bold">O₂ Conc</div>
@@ -710,27 +692,25 @@
         // 1. GLOBAL PHYSIOLOGICAL, VENTILATOR, DEFIB & DELAYED MONITOR STATE
         // =========================================================================
         const state = {
-            mode: 'VA', // 'VA', 'VV', 'CENTRAL'
+            mode: 'VA', // 'VA', 'VAV', 'VV', 'CENTRAL'
             scenario: 'cardiogenic_shock',
+            vavVenFrac: 0.35, // Fraction of return flow diverted to R. IJ vein in VA-V mode
 
-            // Console & Blender controls
             rpm: 6100,
             sweep: 3.5,
             fdo2: 80,
 
-            // Maquet SERVO-U Ventilator settings
             vent: {
                 mode: 'PC',
                 fio2: 50,
                 peep: 8,
                 rr: 12,
-                pinsp: 14, // Above PEEP (cmH2O) or PS in PSV mode
+                pinsp: 14,
                 ppeak: 22,
                 vte: 300,
                 mv: 3.6
             },
 
-            // Defibrillator & Cardiac Rhythm state
             rhythm: 'SVT', // 'SINUS', 'SVT', 'VT', 'VF'
             defib: {
                 energy: 150,
@@ -740,37 +720,32 @@
                 shockArtifact: 0
             },
 
-            // Patient baseline & adjuncts
             volume: 95,
-            hb: 8.8,            // Hemoglobin (g/dL)
-            baseLV: 15,         // Native LV baseline contractility (%)
-            baseLung: 25,       // Native pulmonary gas exchange (%)
-            baseSVR: 850,       // Baseline vascular tone
-            baseHR: 118,        // Baseline sympathetic drive HR
+            hb: 8.8,
+            baseLV: 15,
+            baseLung: 25,
+            baseSVR: 850,
+            baseHR: 118,
             lvVent: false,
             iabp: false,
 
-            // Cannula configuration
             drainSite: 'fem_v',
             drainSize: 23,
             returnSite: 'fem_a',
             returnSize: 17,
 
-            // Vasoactive & Inotrope Infusions (Standard ICU units)
             drugs: {
-                norad: 0.25, // mcg/kg/min (0 - 2.00)
-                vaso: 0.03,  // U/min (0 - 0.04)
-                dobut: 0.0,  // mcg/kg/min (0 - 20.0)
-                adren: 0.05, // mcg/kg/min (0 - 1.00)
-                dopa: 0.0    // mcg/kg/min (0 - 20.0)
+                norad: 0.25,
+                vaso: 0.03,
+                dobut: 0.0,
+                adren: 0.05,
+                dopa: 0.0
             },
 
-            // Pathology Modifiers
             oxyResistance: 1.55,
             oxyEfficiency: 0.96,
             recircFraction: 0.0,
 
-            // Displayed Live Outputs (smoothly updated with physiological transport delay)
             flow: 3.4,
             p1: -40,
             p2: 213,
@@ -797,7 +772,7 @@
             watershedPos: 0.35
         };
 
-        // Physiological delay queue (simulates ~3.2 sec circulation/equilibration lag on monitor)
+        // Physiological delay queue (~3.2s circulation/equilibration lag)
         let physioQueue = [];
         let activeTarget = {
             hr: 142, sys: 59, dia: 54, map: 56, pp: 5, rr: 23, etco2: 36,
@@ -814,7 +789,7 @@
         }
 
         // =========================================================================
-        // 2. CLINICAL SCENARIO PRESETS (VA-ECMO & VV-ECMO)
+        // 2. CLINICAL SCENARIO PRESETS (VA, VA-V & VV ECMO)
         // =========================================================================
         const scenarios = {
             cardiogenic_shock: {
@@ -847,7 +822,15 @@
                 lvVent: false, iabp: false,
                 drugs: { norad: 0.05, vaso: 0.0, dobut: 5.0, adren: 0.0, dopa: 0.0 },
                 oxyResistance: 1.25, oxyEfficiency: 0.99, recircFraction: 0.0,
-                note: '<strong class="text-purple-300">North-South (Harlequin) Syndrome:</strong> Recovering LV ejects hypoxic blood from failing lungs to the aortic arch &amp; R. Radial artery (SpO₂ drops) while lower body stays 99%. Raise RPM, raise Vent FiO₂/PEEP, or switch to Axillary/Central return!'
+                note: '<strong class="text-purple-300">North-South (Harlequin) Syndrome:</strong> Recovering LV ejects hypoxic blood from failing lungs to the aortic arch &amp; Upper Limb (R.Rad SpO₂ drops) while Lower Limb stays 99%. Watch the <strong>Mixing Zone</strong> move distally—click <strong>VA-V</strong> above, raise RPM, or switch to Axillary/Central return!'
+            },
+            vav_hybrid: {
+                mode: 'VAV', drainSite: 'fem_v', drainSize: 25, returnSite: 'vav_split', returnSize: 17,
+                rpm: 6600, sweep: 4.5, fdo2: 100, volume: 100, hb: 9.8, baseLV: 55, baseLung: 14, baseSVR: 900, baseHR: 106,
+                lvVent: false, iabp: false,
+                drugs: { norad: 0.08, vaso: 0.0, dobut: 3.0, adren: 0.0, dopa: 0.0 },
+                oxyResistance: 1.22, oxyEfficiency: 0.99, recircFraction: 0.08,
+                note: '<strong class="text-fuchsia-300">VA-V ECMO Hybrid Rescue:</strong> Post-oxygenator blood is Y-split to both <strong>Femoral Artery (65%)</strong> and <strong>R. IJ Vein (35%)</strong>. Pre-oxygenating pulmonary blood resolves North-South Syndrome (Upper Limb SpO₂ &gt;94%) while preserving VA support! Adjust the <strong>IJ %</strong> clamp to titrate.'
             },
             vv_ards: {
                 mode: 'VV', drainSite: 'fem_v', drainSize: 25, returnSite: 'ij_v_ret', returnSize: 19,
@@ -920,6 +903,14 @@
                 document.getElementById('return-site').value = 'fem_a';
                 document.getElementById('return-size').value = '17';
                 state.recircFraction = 0.0;
+            } else if (mode === 'VAV') {
+                document.getElementById('drain-site').value = 'fem_v';
+                document.getElementById('drain-size').value = '25';
+                document.getElementById('return-site').value = 'vav_split';
+                document.getElementById('return-size').value = '17';
+                state.recircFraction = 0.08;
+                document.getElementById('clinical-notes').innerHTML =
+                    '<strong class="text-fuchsia-300">VA-V Hybrid ECMO Active:</strong> Return flow is Y-split between Femoral Artery and R. IJ Vein. Pre-oxygenated venous blood passes through the lungs &amp; LV to perfuse the brain &amp; coronaries, correcting North-South hypoxemia. Titrate the <strong>IJ %</strong> clamp below.';
             } else if (mode === 'VV') {
                 document.getElementById('drain-site').value = 'fem_v';
                 document.getElementById('drain-size').value = '25';
@@ -940,1677 +931,92 @@
             updateSimulation();
         }
 
+        function stepVavSplit(deltaPct) {
+            state.vavVenFrac = Math.max(0.15, Math.min(0.60, state.vavVenFrac + deltaPct / 100));
+            const lbl = document.getElementById('lbl-vav-split');
+            if (lbl) lbl.innerText = Math.round(state.vavVenFrac * 100) + '%';
+            updateSimulation();
+        }
+
         function updateModeButtons() {
-            ['VA', 'VV', 'CENTRAL'].forEach(m => {
+            ['VA', 'VAV', 'VV', 'CENTRAL'].forEach(m => {
                 const btn = document.getElementById('btn-mode-' + m);
                 if (!btn) return;
                 if (state.mode === m) {
-                    const color = m === 'VV' ? 'bg-sky-600' : (m === 'CENTRAL' ? 'bg-amber-600' : 'bg-rose-600');
-                    btn.className = `px-2.5 py-1 rounded ${color} text-white transition`;
+                    const color = m === 'VV' ? 'bg-sky-600' : (m === 'CENTRAL' ? 'bg-amber-600' : (m === 'VAV' ? 'bg-fuchsia-600' : 'bg-rose-600'));
+                    btn.className = `px-2.5 py-1.5 xl:py-1 rounded ${color} text-white transition`;
                 } else {
-                    btn.className = 'px-2.5 py-1 rounded text-slate-200 hover:text-white transition';
+                    btn.className = 'px-2.5 py-1.5 xl:py-1 rounded text-slate-200 hover:text-white transition';
                 }
             });
+            const vavCtrl = document.getElementById('vav-split-ctrl');
+            if (vavCtrl) {
+                if (state.mode === 'VAV') {
+                    vavCtrl.classList.remove('hidden');
+                    vavCtrl.classList.add('flex');
+                    const lbl = document.getElementById('lbl-vav-split');
+                    if (lbl) lbl.innerText = Math.round(state.vavVenFrac * 100) + '%';
+                } else {
+                    vavCtrl.classList.add('hidden');
+                    vavCtrl.classList.remove('flex');
+                }
+            }
         }
 
         function applyScenario(key) {
-            const s = scenarios[key];
-            if (!s) return;
+            const sc = scenarios[key];
+            if (!sc) return;
+
             state.scenario = key;
-            state.mode = s.mode;
-            state.rpm = s.rpm;
-            state.sweep = s.sweep;
-            state.fdo2 = s.fdo2;
-            state.volume = s.volume;
-            state.hb = s.hb || 9.5;
-            state.baseLV = s.baseLV;
-            state.baseLung = s.baseLung;
-            state.baseSVR = s.baseSVR;
-            state.baseHR = s.baseHR;
-            state.lvVent = s.lvVent;
-            state.iabp = s.iabp;
-            state.drugs = { ...s.drugs };
-            state.oxyResistance = s.oxyResistance;
-            state.oxyEfficiency = s.oxyEfficiency;
-            state.recircFraction = s.recircFraction;
+            state.mode = sc.mode;
+            state.rhythm = key === 'cardiogenic_shock' ? 'SVT' : 'SINUS';
+            state.hb = sc.hb !== undefined ? sc.hb : 9.8;
+            state.baseSVR = sc.baseSVR;
+            state.baseHR = sc.baseHR;
+            state.oxyResistance = sc.oxyResistance;
+            state.oxyEfficiency = sc.oxyEfficiency;
+            state.recircFraction = sc.recircFraction;
+            state.lvVent = sc.lvVent;
+            state.iabp = sc.iabp;
+            if (sc.mode === 'VAV') state.vavVenFrac = 0.35;
 
-            state.rhythm = (key === 'cardiogenic_shock') ? 'SVT' : 'SINUS';
-            if (s.ventPreset) {
-                state.vent.mode = s.ventPreset.mode;
-                state.vent.fio2 = s.ventPreset.fio2;
-                state.vent.peep = s.ventPreset.peep;
-                state.vent.rr = s.ventPreset.rr;
-                state.vent.pinsp = s.ventPreset.pinsp;
-            } else {
-                state.vent.mode = s.mode === 'VV' ? 'REST' : 'PC';
-                state.vent.fio2 = s.mode === 'VV' ? 40 : 50;
-                state.vent.peep = s.mode === 'VV' ? 10 : 8;
-                state.vent.rr = s.mode === 'VV' ? 10 : 12;
-                state.vent.pinsp = s.mode === 'VV' ? 10 : 14;
-            }
-            document.getElementById('vent-mode').value = state.vent.mode;
-            syncVentLabels();
+            const sel = document.getElementById('scenario-select');
+            if (sel && sel.value !== key) sel.value = key;
 
-            // Sync UI inputs
-            document.getElementById('drain-site').value = s.drainSite;
-            document.getElementById('drain-size').value = String(s.drainSize);
-            document.getElementById('return-site').value = s.returnSite;
-            document.getElementById('return-size').value = String(s.returnSize);
-            document.getElementById('ctrl-rpm').value = s.rpm;
-            document.getElementById('ctrl-sweep').value = s.sweep;
-            document.getElementById('ctrl-fdo2').value = s.fdo2;
-            document.getElementById('ctrl-vol').value = s.volume;
-            document.getElementById('ctrl-lv').value = s.baseLV;
-            document.getElementById('ctrl-lung').value = s.baseLung;
+            document.getElementById('drain-site').value = sc.drainSite;
+            document.getElementById('drain-size').value = String(sc.drainSize);
+            document.getElementById('return-site').value = sc.returnSite;
+            document.getElementById('return-size').value = String(sc.returnSize);
+            document.getElementById('ctrl-rpm').value = sc.rpm;
+            document.getElementById('ctrl-sweep').value = sc.sweep.toFixed(1);
+            document.getElementById('ctrl-fdo2').value = sc.fdo2;
+            document.getElementById('ctrl-vol').value = sc.volume;
+            document.getElementById('ctrl-lv').value = sc.baseLV;
+            document.getElementById('ctrl-lung').value = sc.baseLung;
 
             ['norad', 'vaso', 'dobut', 'adren', 'dopa'].forEach(d => {
-                document.getElementById('drug-' + d).value = s.drugs[d];
+                document.getElementById('drug-' + d).value = (sc.drugs[d] || 0).toFixed(2);
             });
 
-            document.getElementById('clinical-notes').innerHTML = s.note;
+            const vp = sc.ventPreset || (sc.mode === 'VV'
+                ? { mode: 'REST', fio2: 40, peep: 10, rr: 10, pinsp: 12 }
+                : { mode: 'PC', fio2: 50, peep: 8, rr: 12, pinsp: 14 });
+            state.vent.mode = vp.mode;
+            state.vent.fio2 = vp.fio2;
+            state.vent.peep = vp.peep;
+            state.vent.rr = vp.rr;
+            state.vent.pinsp = vp.pinsp;
+            document.getElementById('vent-mode').value = vp.mode;
+            updateVentLabelsForMode();
+
+            document.getElementById('clinical-notes').innerHTML = sc.note;
             updateModeButtons();
             updateAdjunctButtons();
-            updateSimulation(true); // Immediate sync when loading a fresh scenario
-        }
+            updateSimulation(true);
 
-        function syncVentLabels() {
-            const m = state.vent.mode;
-            document.getElementById('lbl-vent-vol-title').innerText = m === 'VC' ? 'VT (mL)' : (m === 'PSV' ? 'PS (cmH₂O)' : 'Pinsp');
-            document.getElementById('lbl-vent-rr-title').innerText = m === 'PSV' ? 'Spont RR' : 'RR';
-        }
-
-        function onVentModeChange(mode) {
-            state.vent.mode = mode;
-            if (mode === 'REST') {
-                state.vent.fio2 = 30;
-                state.vent.peep = 10;
-                state.vent.rr = 10;
-                state.vent.pinsp = 10;
-            } else if (mode === 'PSV') {
-                state.vent.pinsp = 10;
-                state.vent.peep = Math.max(5, Math.min(12, state.vent.peep));
-                state.vent.rr = Math.max(12, Math.min(24, Math.round(state.rr)));
-            }
-            syncVentLabels();
-            updateSimulation();
-        }
-
-        function stepVent(param, delta) {
-            if (param === 'fio2') state.vent.fio2 = Math.max(21, Math.min(100, state.vent.fio2 + delta));
-            if (param === 'peep') state.vent.peep = Math.max(0, Math.min(20, state.vent.peep + delta));
-            if (param === 'rr') state.vent.rr = Math.max(6, Math.min(35, state.vent.rr + delta));
-            if (param === 'pinsp') {
-                if (state.vent.mode === 'VC') {
-                    state.vent.vte = Math.max(200, Math.min(700, state.vent.vte + delta * 25));
-                    state.vent.pinsp = Math.round(state.vent.vte / 25);
-                } else {
-                    const minP = state.vent.mode === 'PSV' ? 4 : 6;
-                    state.vent.pinsp = Math.max(minP, Math.min(30, state.vent.pinsp + delta));
-                }
-            }
-            updateSimulation();
-        }
-
-        // Defibrillator controls
-        function stepDefibEnergy(delta) {
-            state.defib.energy = Math.max(50, Math.min(200, state.defib.energy + delta));
-            document.getElementById('defib-energy').innerText = state.defib.energy;
-        }
-
-        function toggleDefibSync() {
-            state.defib.sync = !state.defib.sync;
-            const btn = document.getElementById('btn-defib-sync');
-            const syncLbl = document.getElementById('sync-lbl');
-            if (state.defib.sync) {
-                btn.innerText = 'SYNC: ON';
-                btn.className = 'px-2 py-1 rounded-lg text-[11px] font-bold border border-amber-400 bg-amber-500/20 text-amber-200 transition';
-                syncLbl.classList.remove('hidden');
-            } else {
-                btn.innerText = 'SYNC: OFF';
-                btn.className = 'px-2 py-1 rounded-lg text-[11px] font-bold border border-slate-600 bg-slate-950 text-slate-100 hover:border-amber-400 transition';
-                syncLbl.classList.add('hidden');
+            for (let i = 0; i < trendHistory.length; i++) {
+                trendHistory[i] = { flow: state.flow, p1: state.p1, p2: state.p2, p3: state.p3 };
             }
         }
 
-        function triggerRhythm(r) {
-            state.rhythm = r;
-            const note = r === 'VF'
-                ? '<strong class="text-red-300">⚡ VENTRICULAR FIBRILLATION (VF):</strong> Loss of native pulsatility! ECMO continues to perfuse organs (non-pulsatile MAP). Charge Defibrillator to <strong>200J (SYNC OFF)</strong> and deliver SHOCK!'
-                : r === 'VT'
-                    ? '<strong class="text-rose-300">⚡ VENTRICULAR TACHYCARDIA (VT):</strong> Wide-complex tachycardia (HR ~175) compromising LV filling. Charge Defibrillator (150–200J) and shock!'
-                    : '<strong class="text-amber-300">⚡ SUPRAVENTRICULAR TACHYCARDIA (SVT):</strong> Narrow-complex tachycardia (HR ~155). Enable <strong>SYNC</strong> and cardiovert at 100–150J!';
-            document.getElementById('clinical-notes').innerHTML = note;
-            updateSimulation('rhythm');
-        }
-
-        function chargeDefib() {
-            if (state.defib.charging || state.defib.charged) return;
-            state.defib.charging = true;
-            playDefibChargeSound();
-            const st = document.getElementById('defib-status');
-            st.innerText = 'CHARGING…';
-            st.className = 'mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-500 animate-pulse';
-
-            setTimeout(() => {
-                state.defib.charging = false;
-                state.defib.charged = true;
-                st.innerText = `READY ${state.defib.energy}J`;
-                st.className = 'mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-900 text-white border border-red-400 animate-pulse';
-                const shockBtn = document.getElementById('btn-defib-shock');
-                shockBtn.disabled = false;
-                shockBtn.className = 'flex-1 py-1 rounded-lg text-xs font-extrabold bg-red-600 hover:bg-red-500 text-white border border-red-300 animate-pulse cursor-pointer transition';
-            }, 900);
-        }
-
-        function deliverShock() {
-            if (!state.defib.charged) return;
-            state.defib.charged = false;
-            state.defib.shockArtifact = 18;
-            playDefibShockSound();
-
-            const bezel = document.getElementById('monitor-bezel');
-            bezel.classList.remove('shock-flash');
-            void bezel.offsetWidth;
-            bezel.classList.add('shock-flash');
-
-            const shockBtn = document.getElementById('btn-defib-shock');
-            shockBtn.disabled = true;
-            shockBtn.className = 'flex-1 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed transition';
-            const st = document.getElementById('defib-status');
-            st.innerText = 'SHOCK DELIVERED';
-            st.className = 'mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-200 border border-emerald-500';
-
-            if (state.rhythm === 'VF' && state.defib.energy >= 150) {
-                state.rhythm = 'SINUS';
-                document.getElementById('clinical-notes').innerHTML = '<strong class="text-emerald-300">⚡ Defibrillation Successful:</strong> VF converted to Sinus Rhythm! Watch native pulsatility and MAP recover over the next few seconds.';
-            } else if ((state.rhythm === 'VT' || state.rhythm === 'SVT') && state.defib.energy >= 100) {
-                state.rhythm = 'SINUS';
-                document.getElementById('clinical-notes').innerHTML = '<strong class="text-emerald-300">⚡ Cardioversion Successful:</strong> Converted to Sinus Rhythm! Heart rate and pulse pressure stabilizing.';
-            } else if (state.rhythm === 'SINUS' && !state.defib.sync) {
-                state.rhythm = 'VF';
-                document.getElementById('clinical-notes').innerHTML = '<strong class="text-red-300">⚠ R-on-T Phenomenon:</strong> Unsynchronized shock during Sinus Rhythm induced VF! Charge to 200J and defibrillate immediately!';
-            } else {
-                document.getElementById('clinical-notes').innerHTML = '<strong class="text-amber-300">⚡ Shock Delivered:</strong> Insufficient energy for conversion. Increase to 150–200J and re-charge.';
-            }
-
-            setTimeout(() => {
-                if (!state.defib.charged && !state.defib.charging) {
-                    st.innerText = 'STANDBY';
-                    st.className = 'mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-950 text-slate-200 border border-slate-700';
-                }
-            }, 2200);
-
-            updateSimulation('rhythm');
-        }
-
-        function toggleAdjunct(type) {
-            if (state.mode === 'VV') return;
-            state[type] = !state[type];
-            updateAdjunctButtons();
-            updateSimulation();
-        }
-
-        function updateAdjunctButtons() {
-            const setBtn = (id, dotId, active, activeClasses, dotColor) => {
-                const btn = document.getElementById(id);
-                const dot = document.getElementById(dotId);
-                if (!btn || !dot) return;
-                if (active) {
-                    btn.className = `px-2 py-1 rounded-md text-xs font-bold border ${activeClasses} transition flex items-center gap-1.5`;
-                    dot.className = `w-2 h-2 rounded-full ${dotColor} animate-pulse`;
-                } else {
-                    btn.className = 'px-2 py-1 rounded-md text-xs font-bold border border-slate-600 bg-slate-900 text-slate-100 hover:border-slate-400 transition flex items-center gap-1.5';
-                    dot.className = 'w-2 h-2 rounded-full bg-slate-500';
-                }
-            };
-            setBtn('btn-lv-vent', 'dot-lv-vent', state.lvVent, 'border-amber-400 bg-amber-950/70 text-amber-200', 'bg-amber-400');
-            setBtn('btn-iabp', 'dot-iabp', state.iabp, 'border-cyan-400 bg-cyan-950/70 text-cyan-200', 'bg-cyan-400');
-        }
-
-        function giveFluidBolus() {
-            const volSlider = document.getElementById('ctrl-vol');
-            volSlider.value = Math.min(130, parseFloat(volSlider.value) + 10);
-            state.hb = Math.max(5.5, parseFloat((state.hb - 0.2).toFixed(1)));
-            updateSimulation();
-        }
-
-        function givePRBC() {
-            state.hb = Math.min(15.0, parseFloat((state.hb + 1.0).toFixed(1)));
-            const volSlider = document.getElementById('ctrl-vol');
-            volSlider.value = Math.min(130, parseFloat(volSlider.value) + 6);
-            document.getElementById('clinical-notes').innerHTML =
-                `<strong class="text-rose-300">🩸 1 Unit PRBC Transfused:</strong> Hemoglobin increased to <strong>${state.hb.toFixed(1)} g/dL</strong> (+preload). Watch SvO₂, oxygen delivery (DO₂), and Lactate improve over the next few seconds.`;
-            updateSimulation();
-        }
-
-        function stepRPM(delta) {
-            const el = document.getElementById('ctrl-rpm');
-            el.value = Math.max(1500, Math.min(9500, parseInt(el.value, 10) + delta));
-            updateSimulation();
-        }
-
-        function stepSweep(delta) {
-            const el = document.getElementById('ctrl-sweep');
-            const val = Math.max(0.5, Math.min(10.0, parseFloat(el.value) + delta));
-            el.value = val.toFixed(1);
-            updateSimulation();
-        }
-
-        function stepFdO2(delta) {
-            const el = document.getElementById('ctrl-fdo2');
-            const val = Math.max(21, Math.min(100, parseInt(el.value, 10) + delta));
-            el.value = val;
-            updateSimulation();
-        }
-
-        function stepDrug(name, delta) {
-            const el = document.getElementById('drug-' + name);
-            const min = parseFloat(el.min);
-            const max = parseFloat(el.max);
-            const val = Math.max(min, Math.min(max, parseFloat(el.value) + delta));
-            el.value = val.toFixed(2);
-            updateSimulation();
-        }
-
-        function zeroDrugs() {
-            ['norad', 'vaso', 'dobut', 'adren', 'dopa'].forEach(d => {
-                document.getElementById('drug-' + d).value = 0;
-            });
-            updateSimulation();
-        }
-
-        // =========================================================================
-        // 4. CORE PHYSIOLOGY, HYDRAULICS & 3.2-SECOND MONITOR DELAY ENGINE
-        // =========================================================================
-        function updateSimulation(syncMode = false) {
-            try {
-                // 1. Read UI Controls
-                state.rpm = parseInt(document.getElementById('ctrl-rpm').value, 10) || 6100;
-                state.sweep = parseFloat(document.getElementById('ctrl-sweep').value) || 3.5;
-                state.fdo2 = parseInt(document.getElementById('ctrl-fdo2').value, 10) || 80;
-                state.volume = parseFloat(document.getElementById('ctrl-vol').value) || 95;
-                state.baseLV = parseFloat(document.getElementById('ctrl-lv').value) || 15;
-                state.baseLung = parseFloat(document.getElementById('ctrl-lung').value) || 25;
-
-                state.drainSite = document.getElementById('drain-site').value;
-                state.drainSize = parseInt(document.getElementById('drain-size').value, 10) || 23;
-                state.returnSite = document.getElementById('return-site').value;
-                state.returnSize = parseInt(document.getElementById('return-size').value, 10) || 17;
-
-                state.drugs.norad = parseFloat(document.getElementById('drug-norad').value) || 0;
-                state.drugs.vaso = parseFloat(document.getElementById('drug-vaso').value) || 0;
-                state.drugs.dobut = parseFloat(document.getElementById('drug-dobut').value) || 0;
-                state.drugs.adren = parseFloat(document.getElementById('drug-adren').value) || 0;
-                state.drugs.dopa = parseFloat(document.getElementById('drug-dopa').value) || 0;
-
-                // Update Immediate Control Labels
-                document.getElementById('lbl-vol').innerText = Math.round(state.volume);
-                document.getElementById('lbl-lv').innerText = Math.round(state.baseLV);
-                document.getElementById('lbl-lung').innerText = Math.round(state.baseLung);
-                document.getElementById('lbl-sweep').innerText = state.sweep.toFixed(1);
-                document.getElementById('lbl-fdo2').innerText = state.fdo2;
-
-                document.getElementById('lbl-norad').innerText = state.drugs.norad.toFixed(2);
-                document.getElementById('lbl-vaso').innerText = state.drugs.vaso.toFixed(2);
-                document.getElementById('lbl-dobut').innerText = state.drugs.dobut.toFixed(1);
-                document.getElementById('lbl-adren').innerText = state.drugs.adren.toFixed(2);
-                document.getElementById('lbl-dopa').innerText = state.drugs.dopa.toFixed(1);
-
-                // 2. Maquet SERVO-U Ventilator Mechanics (including PSV)
-                const compliance = 15 + (state.baseLung / 100) * 35; // mL/cmH2O
-                if (state.vent.mode === 'VC') {
-                    state.vent.ppeak = Math.round(state.vent.peep + (state.vent.vte / Math.max(15, compliance)) + 4);
-                } else if (state.vent.mode === 'PSV') {
-                    state.vent.vte = Math.round(Math.max(180, Math.min(680, (state.vent.pinsp + 3) * compliance * 0.72)));
-                    state.vent.ppeak = Math.round(state.vent.peep + state.vent.pinsp);
-                } else {
-                    state.vent.vte = Math.round(Math.max(160, Math.min(650, state.vent.pinsp * compliance * 0.75)));
-                    state.vent.ppeak = Math.round(state.vent.peep + state.vent.pinsp);
-                }
-                state.vent.mv = parseFloat(((state.vent.vte * state.vent.rr) / 1000).toFixed(1));
-
-                document.getElementById('lbl-vent-fio2').innerText = state.vent.fio2;
-                document.getElementById('lbl-vent-peep').innerText = state.vent.peep;
-                document.getElementById('lbl-vent-rr').innerText = state.vent.rr;
-                document.getElementById('lbl-vent-pinsp').innerText = state.vent.mode === 'VC' ? state.vent.vte : state.vent.pinsp;
-                document.getElementById('vent-ppeak').innerText = state.vent.ppeak;
-                document.getElementById('vent-vte').innerText = state.vent.vte;
-                document.getElementById('vent-mv').innerText = state.vent.mv.toFixed(1);
-                document.getElementById('vent-ie').innerText = state.vent.mode === 'PSV' ? 'Spont' : (state.vent.rr <= 10 ? '1:3.0' : '1:2.0');
-
-                // 3. ECMO Hydraulics (Immediate on Xenios Console)
-                const drainFactor = Math.pow(23 / state.drainSize, 2.2) * (state.drainSite === 'ra_central' ? 0.65 : 1.0);
-                const returnFactor = Math.pow(17 / state.returnSize, 2.2) * (state.returnSite === 'aorta_central' ? 0.62 : (state.returnSite === 'ij_v_ret' ? 0.75 : 1.0));
-                const peepPreloadPenalty = Math.max(0, (state.vent.peep - 8) * 0.8);
-                const effPreload = Math.max(35, state.volume - peepPreloadPenalty);
-
-                // Base centrifugal flow curve calibrated so 6100 RPM -> 3.4 L/min in default cardiogenic_shock
-                const rpmNorm = Math.max(0, (state.rpm - 1200) / 4900);
-                const totalRes = 0.55 + 0.18 * drainFactor + 0.16 * returnFactor + 0.11 * state.oxyResistance;
-                let calcFlow = (3.4 * Math.pow(rpmNorm, 1.12)) / totalRes;
-
-                // Suction / preload limitation
-                let calcP1 = -10 - (calcFlow * calcFlow * 2.55 * drainFactor) - Math.max(0, (98 - effPreload) * 1.15);
-                if (calcP1 < -72) {
-                    state.chatter = true;
-                    const collapse = Math.min(0.45, (-72 - calcP1) / 140);
-                    calcFlow *= (1 - collapse);
-                } else {
-                    state.chatter = false;
-                }
-                calcFlow = Math.max(0.4, Math.min(7.2, calcFlow));
-
-                const afterloadPressure = state.mode === 'VV' ? 18 : Math.max(48, (syncMode === true ? 68 : state.map) * 0.92);
-                const calcP3 = afterloadPressure + (calcFlow * calcFlow * 9.8 * returnFactor);
-                const calcDeltaP = Math.max(8, calcFlow * calcFlow * 2.45 * state.oxyResistance);
-                const calcP2 = calcP3 + calcDeltaP;
-
-                state.flow = parseFloat(calcFlow.toFixed(1));
-                state.p1 = Math.round(Math.max(-145, Math.min(10, calcP1)));
-                state.p3 = Math.round(Math.max(20, Math.min(390, calcP3)));
-                state.deltaP = Math.round(calcDeltaP);
-                state.p2 = Math.round(Math.min(440, calcP2));
-
-                // Update Xenios Console DOM immediately
-                document.getElementById('xen-flow').innerText = state.flow.toFixed(1);
-                document.getElementById('xen-rpm').innerText = state.rpm;
-                document.getElementById('xen-p1').innerText = state.p1;
-                document.getElementById('xen-p2').innerText = state.p2;
-                document.getElementById('xen-p3').innerText = state.p3;
-                document.getElementById('xen-dp').innerText = state.deltaP;
-                const mobFlow = document.getElementById('mob-flow');
-                const mobRpm = document.getElementById('mob-rpm');
-                if (mobFlow) mobFlow.innerText = state.flow.toFixed(1);
-                if (mobRpm) mobRpm.innerText = state.rpm;
-
-                const setXenBox = (id, danger) => {
-                    const el = document.getElementById(id);
-                    if (!el) return;
-                    el.className = danger
-                        ? 'bg-red-950/90 border border-red-400 rounded-md px-2 py-0.5 flex items-center justify-between animate-pulse'
-                        : 'bg-[#0d1117] border border-slate-600 rounded-md px-2 py-0.5 flex items-center justify-between';
-                };
-                setXenBox('box-p1', state.p1 < -65);
-                setXenBox('box-p2', state.p2 > 280);
-                setXenBox('box-p3', state.p3 > 290);
-                setXenBox('box-dp', state.deltaP > 85);
-
-                const xStat = document.getElementById('xenios-status');
-                if (state.chatter) {
-                    xStat.innerText = 'SUCTION!';
-                    xStat.className = 'px-1.5 py-0.5 rounded bg-red-600 text-white border border-red-300 font-extrabold text-[11px] animate-pulse';
-                } else if (state.deltaP > 85) {
-                    xStat.innerText = 'HIGH ΔP';
-                    xStat.className = 'px-1.5 py-0.5 rounded bg-amber-600 text-white border border-amber-300 font-extrabold text-[11px] animate-pulse';
-                } else {
-                    xStat.innerText = 'RUNNING';
-                    xStat.className = 'px-1.5 py-0.5 rounded bg-emerald-600/35 text-emerald-200 border border-emerald-400/60 font-extrabold text-[11px]';
-                }
-
-                // Update Circuit Subtitle
-                const modeTitle = state.mode === 'VV'
-                    ? `VV-ECMO (${state.drainSize}Fr → ${state.returnSize}Fr)`
-                    : state.mode === 'CENTRAL'
-                        ? `Central VA-ECMO (RA ${state.drainSize}Fr → Ao ${state.returnSize}Fr)`
-                        : `Peripheral VA-ECMO (${state.drainSize}Fr → ${state.returnSize}Fr)`;
-                document.getElementById('circuit-subtitle').innerText = modeTitle;
-
-                // 4. Compute Target Patient Hemodynamics & Gas Exchange (Delivered after MONITOR_LAG_MS)
-                const d = state.drugs;
-
-                // SVR response to Vasopressors & Inodilators
-                let tSVR = state.baseSVR
-                    + d.norad * 680
-                    + d.vaso * 4200
-                    + d.adren * 360
-                    + Math.max(0, d.dopa - 5) * 28
-                    - d.dobut * 18;
-                tSVR = Math.max(420, Math.min(2200, tSVR));
-
-                // Heart Rate & Rhythm
-                let tHR = state.baseHR
-                    + d.dobut * 2.2
-                    + d.adren * 38
-                    + d.dopa * 1.9
-                    + d.norad * 8
-                    - d.vaso * 120
-                    + Math.max(0, (90 - effPreload) * 0.45);
-                if (state.rhythm === 'SVT') tHR = Math.max(142, Math.min(185, tHR + 24));
-                else if (state.rhythm === 'VT') tHR = 176;
-                else if (state.rhythm === 'VF') tHR = 0;
-                else tHR = Math.max(52, Math.min(155, tHR));
-
-                // Effective Native LV Contractility & Ejection
-                const inotropeBoost = d.dobut * 2.1 + d.adren * 32 + d.dopa * 1.2;
-                const afterloadPenalty = state.mode !== 'VV' ? Math.max(0, (tSVR - 1050) / 45) + (state.flow * 1.4) : 0;
-                const iabpBoost = state.iabp ? 10 : 0;
-                let tLVEF = state.baseLV + inotropeBoost + iabpBoost - afterloadPenalty;
-                if (state.rhythm === 'VF') tLVEF = 0;
-                else if (state.rhythm === 'VT') tLVEF *= 0.45;
-                tLVEF = Math.max(0, Math.min(78, tLVEF));
-
-                // Native CO & Total Perfusion
-                const nativeCO = state.rhythm === 'VF' ? 0 : (tLVEF / 60) * (effPreload / 100) * 4.8;
-                const totalFlow = state.mode === 'VV' ? Math.max(2.2, nativeCO) : (state.flow + nativeCO * 0.72);
-
-                // MAP & Pulse Pressure
-                let tMAP = (totalFlow * tSVR) / 76;
-                if (state.mode === 'VA' && state.scenario === 'cardiogenic_shock' && state.rpm === 6100 && d.norad === 0.25 && d.dobut === 0 && !state.iabp && state.rhythm === 'SVT') {
-                    // Anchor clinical shock baseline (59/54, MAP 56, HR 142, SpO2 74, RR 23)
-                    tMAP = 56;
-                }
-                tMAP = Math.max(32, Math.min(125, tMAP));
-
-                let tPP = state.rhythm === 'VF'
-                    ? 2
-                    : (state.mode === 'VV'
-                        ? Math.max(22, Math.min(62, tLVEF * 0.65))
-                        : Math.max(3, Math.min(55, (tLVEF * 0.52) + (state.iabp ? 14 : 0) - (state.flow * 1.1))));
-                if (state.mode === 'VA' && state.scenario === 'cardiogenic_shock' && state.rpm === 6100 && d.dobut === 0 && !state.iabp && state.rhythm === 'SVT') {
-                    tPP = 5;
-                }
-                const tDia = Math.round(tMAP - tPP / 3);
-                const tSys = Math.round(tDia + tPP);
-
-                // PCWP (LV Filling / Distension Pressure)
-                let tPCWP = 14 + Math.max(0, (28 - tLVEF) * 0.45) + (state.mode !== 'VV' ? (tSVR - 900) / 90 + state.flow * 1.2 : 0) + (effPreload - 95) * 0.18;
-                if (state.lvVent) tPCWP -= 13;
-                if (state.iabp) tPCWP -= 5;
-                tPCWP = Math.max(6, Math.min(38, tPCWP));
-
-                // Oxygenator Gas Exchange & Hemoglobin DO2 effect
-                const hbFactor = Math.max(0.55, Math.min(1.25, state.hb / 10.0));
-                const sweepTransfer = Math.min(1.0, state.sweep / 1.5);
-                const sPostRaw = 62 + (state.fdo2 / 100) * 38 * state.oxyEfficiency;
-
-                // Oxygen extraction (Fick principle: ΔSO2 = VO2 / DO2)
-                const vo2Demand = 0.24 + (tHR > 125 ? 0.04 : 0);
-                const do2Supply = Math.max(0.28, totalFlow * hbFactor * 0.135);
-                const o2Extract = Math.max(14, Math.min(42, (vo2Demand / do2Supply) * 65));
-
-                // Native Lung Ventilation/Shunt Parameters
-                const peepRecruit = Math.max(-0.04, Math.min(0.10, (state.vent.peep - 5) * 0.012));
-                const edemaShunt = Math.max(0, (tPCWP - 22) * 0.018);
-                const lungFrac = Math.max(0.08, Math.min(0.95, (state.baseLung / 100) + peepRecruit - edemaShunt));
-                const shuntFrac = 1 - lungFrac;
-                const endCapSat = Math.min(100, 97.5 + ((state.vent.fio2 - 21) / 79) * 2.5);
-
-                let trueSvO2, sPost, sPre, tRRadial, tFemoral, tWatershed;
-
-                if (state.mode === 'VV') {
-                    // Recirculation rises with excessive RPM and low preload
-                    const rpmRecircBoost = Math.max(0, (state.rpm - 6200) / 3000) * 0.22;
-                    const volRecircBoost = Math.max(0, (95 - effPreload) / 50) * 0.12;
-                    const effRecirc = Math.max(0.05, Math.min(0.75, state.recircFraction + rpmRecircBoost + volRecircBoost));
-
-                    // Only non-recirculated ECMO flow delivers oxygenated blood to the PA
-                    const effEcmoFlow = state.flow * (1 - effRecirc);
-                    const ecmoFrac = Math.min(0.90, effEcmoFlow / Math.max(2.4, nativeCO));
-
-                    // Approximate sPost during sweep-off / low-FdO2 vs full support
-                    const approxSvO2 = Math.max(42, Math.min(76, 94 - o2Extract));
-                    sPost = Math.max(65, Math.min(100, approxSvO2 * (1 - sweepTransfer) + sPostRaw * sweepTransfer));
-
-                    // Exact steady-state VV-ECMO Fick + Pulmonary Shunt + Recirculation equation
-                    const denom = Math.max(0.18, 1 - shuntFrac * (1 - ecmoFrac));
-                    const numer = (lungFrac * endCapSat) + (shuntFrac * ecmoFrac * sPost) - (shuntFrac * (1 - ecmoFrac) * o2Extract);
-                    tRRadial = Math.max(60, Math.min(100, numer / denom));
-                    tFemoral = tRRadial;
-                    tWatershed = 0.5;
-
-                    // True patient SvO2 vs recirculated pre-oxygenator tubing saturation (SpreO2)
-                    trueSvO2 = Math.max(38, Math.min(78, tRRadial - o2Extract));
-                    sPre = Math.max(38, Math.min(98, trueSvO2 * (1 - effRecirc) + sPost * effRecirc));
-                } else {
-                    // VA-ECMO & Central VA-ECMO
-                    trueSvO2 = Math.max(38, Math.min(78, 94 - o2Extract));
-                    sPost = Math.max(65, Math.min(100, trueSvO2 * (1 - sweepTransfer) + sPostRaw * sweepTransfer));
-                    sPre = trueSvO2;
-
-                    const nativeLungSpO2 = Math.max(58, Math.min(100, (lungFrac * endCapSat) + (shuntFrac * trueSvO2)));
-                    if (state.mode === 'CENTRAL' || state.returnSite === 'aorta_central' || state.returnSite === 'axil_a') {
-                        tRRadial = Math.max(70, Math.min(100, sPost * 0.88 + nativeLungSpO2 * 0.12));
-                        tFemoral = sPost;
-                        tWatershed = 0.18;
-                    } else {
-                        // Peripheral Femoral VA-ECMO Watershed Mixing
-                        const flowRatio = state.flow / Math.max(0.5, state.flow + nativeCO);
-                        tWatershed = Math.max(0.18, Math.min(0.82, 0.90 - flowRatio * 0.72));
-                        tRRadial = Math.max(62, Math.min(100, nativeLungSpO2 * (1 - flowRatio * 0.35) + sPost * (flowRatio * 0.35)));
-                        tFemoral = sPost;
-                    }
-                }
-
-                if (state.scenario === 'cardiogenic_shock' && state.rpm === 6100 && state.vent.fio2 === 50 && state.fdo2 === 80 && !state.lvVent && !state.iabp && state.rhythm === 'SVT') {
-                    tRRadial = 74;
-                }
-
-                // PaCO2, ETCO2 & Respiratory Rate
-                const ventClearance = state.vent.mv * (0.35 + (state.baseLung / 100) * 0.65);
-                const sweepClearance = state.sweep * 1.45 * state.oxyEfficiency;
-                const tPaCO2 = Math.max(22, Math.min(82, 78 - (sweepClearance * 4.8) - (ventClearance * 6.2)));
-                const tETCO2 = Math.max(14, Math.min(70, tPaCO2 - (state.mode === 'VV' ? 4 : 6)));
-                let tRR = state.vent.mode === 'PSV'
-                    ? Math.max(10, Math.min(34, state.vent.rr + Math.max(0, (tPaCO2 - 42) * 0.25)))
-                    : Math.max(state.vent.rr, Math.min(34, state.vent.rr + Math.max(0, (tPaCO2 - 42) * 0.35) + (tRRadial < 86 ? 6 : 0)));
-                if (state.scenario === 'cardiogenic_shock' && state.rpm === 6100 && state.rhythm === 'SVT' && state.vent.rr === 12) {
-                    tRR = 23;
-                }
-
-                // Target Serum Lactate (drifts slowly in stepPhysiologicalLag over ~45–70s)
-                const perfIndex = (tMAP / 65) * (totalFlow / 4.2) * hbFactor * (tRRadial / 92);
-                let tLactate = Math.max(1.0, Math.min(12.5, 1.4 + Math.max(0, 1.15 - perfIndex) * 7.8 + (state.rhythm === 'VF' ? 3.8 : state.rhythm === 'VT' ? 2.6 : 0)));
-                if (state.scenario === 'cardiogenic_shock' && state.rpm === 6100 && state.rhythm === 'SVT' && d.dobut === 0 && !state.iabp && !state.lvVent) {
-                    tLactate = 6.4;
-                }
-
-                const target = {
-                    hr: tHR,
-                    sys: tSys,
-                    dia: tDia,
-                    map: tMAP,
-                    pp: tPP,
-                    rr: tRR,
-                    etco2: tETCO2,
-                    svr: tSVR,
-                    pcwp: tPCWP,
-                    lactate: tLactate,
-                    paco2: tPaCO2,
-                    sPreOxy: sPre,
-                    sPostOxy: sPost,
-                    rRadialSpO2: tRRadial,
-                    femoralSpO2: tFemoral,
-                    lvEjectionFrac: tLVEF,
-                    watershedPos: tWatershed
-                };
-
-                if (syncMode === true) {
-                    // Full scenario load: initialize all vitals + metabolic baseline immediately
-                    physioQueue = [];
-                    activeTarget = { ...target };
-                    Object.assign(state, target);
-                    const lagBadge = document.getElementById('mon-lag-badge');
-                    if (lagBadge) lagBadge.classList.add('hidden');
-                    updateMonitorDOM();
-                } else if (syncMode === 'rhythm') {
-                    // Acute rhythm change / cardioversion: electrical & BP respond immediately, lactate drifts slowly
-                    physioQueue = [];
-                    activeTarget = { ...target };
-                    const prevLactate = state.lactate;
-                    Object.assign(state, target);
-                    state.lactate = prevLactate;
-                    const lagBadge = document.getElementById('mon-lag-badge');
-                    if (lagBadge) lagBadge.classList.add('hidden');
-                    updateMonitorDOM();
-                } else {
-                    physioQueue.push({ applyAt: performance.now() + MONITOR_LAG_MS, target });
-                    const lagBadge = document.getElementById('mon-lag-badge');
-                    if (lagBadge) lagBadge.classList.remove('hidden');
-                }
-            } catch (err) {
-                console.error('updateSimulation error:', err);
-            }
-        }
-
-        function stepPhysiologicalLag(now, dt) {
-            while (physioQueue.length > 0 && physioQueue[0].applyAt <= now) {
-                activeTarget = physioQueue.shift().target;
-            }
-
-            let settled = (physioQueue.length === 0);
-            const fastLerpKeys = ['hr', 'sys', 'dia', 'map', 'pp', 'rr', 'etco2', 'svr', 'pcwp', 'paco2', 'sPreOxy', 'sPostOxy', 'rRadialSpO2', 'femoralSpO2', 'lvEjectionFrac', 'watershedPos'];
-            fastLerpKeys.forEach(k => {
-                const diff = activeTarget[k] - state[k];
-                if (Math.abs(diff) > 0.05) {
-                    state[k] += diff * 0.06;
-                    settled = false;
-                } else {
-                    state[k] = activeTarget[k];
-                }
-            });
-
-            // Realistic Slow Metabolic Lactate Kinetics (~40s rise in hypoperfusion, ~65s clearance after recovery)
-            const lacDiff = activeTarget.lactate - state.lactate;
-            if (Math.abs(lacDiff) > 0.02) {
-                const tau = lacDiff > 0 ? 40 : 65;
-                state.lactate += lacDiff * Math.min(0.05, (dt || 0.016) / tau);
-            } else {
-                state.lactate = activeTarget.lactate;
-            }
-
-            const lagBadge = document.getElementById('mon-lag-badge');
-            if (lagBadge && settled) {
-                lagBadge.classList.add('hidden');
-            }
-            updateMonitorDOM();
-        }
-
-        function updateMonitorDOM() {
-            const hrText = state.rhythm === 'VF' ? '---' : Math.round(state.hr);
-            document.getElementById('mon-hr').innerText = hrText;
-            document.getElementById('mon-spo2').innerText = Math.round(state.rRadialSpO2);
-            document.getElementById('mon-sys').innerText = Math.round(state.sys);
-            document.getElementById('mon-dia').innerText = Math.round(state.dia);
-            document.getElementById('mon-map').innerText = Math.round(state.map);
-            document.getElementById('mon-pp').innerText = Math.round(state.pp);
-            document.getElementById('mon-rr').innerText = Math.round(state.rr);
-            document.getElementById('mon-etco2').innerText = Math.round(state.etco2);
-            document.getElementById('mon-pcwp').innerText = Math.round(state.pcwp);
-
-            // Sync Bottom Hemodynamics & Circuit Legend Strip
-            document.getElementById('val-hb').innerText = state.hb.toFixed(1);
-            document.getElementById('val-svr').innerText = Math.round(state.svr);
-            document.getElementById('val-paco2').innerText = Math.round(state.paco2);
-            document.getElementById('val-svo2').innerText = Math.round(state.sPreOxy) + '%';
-            document.getElementById('val-lactate').innerText = state.lactate.toFixed(1);
-            document.getElementById('legend-spre').innerText = Math.round(state.sPreOxy);
-            document.getElementById('legend-spost').innerText = Math.round(state.sPostOxy);
-
-            // Sync Mobile Sticky Mini-Vitals Strip
-            const mobHr = document.getElementById('mob-hr');
-            const mobSpo2 = document.getElementById('mob-spo2');
-            const mobMap = document.getElementById('mob-map');
-            if (mobHr) mobHr.innerText = hrText;
-            if (mobSpo2) mobSpo2.innerText = Math.round(state.rRadialSpO2);
-            if (mobMap) mobMap.innerText = Math.round(state.map);
-            document.getElementById('lbl-spost-mini').innerText = Math.round(state.sPostOxy) + '%';
-
-            // Rhythm badge
-            const rBadge = document.getElementById('mon-rhythm');
-            const rMap = { SINUS: 'Sinus', SVT: 'SV Tach', VT: 'V-Tach', VF: 'V-Fib!' };
-            rBadge.innerText = rMap[state.rhythm] || 'Sinus';
-            rBadge.className = (state.rhythm === 'VF' || state.rhythm === 'VT')
-                ? 'text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-red-950 text-red-300 border border-red-500 animate-pulse'
-                : 'text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-emerald-300 border border-slate-700';
-
-            // Priority Alarm Banner
-            const banner = document.getElementById('mon-alarm-banner');
-            let alarmText = '✓ Parameters Stable';
-            let alarmClass = 'px-2 py-0.5 rounded text-xs font-bold tracking-wide bg-emerald-950 text-emerald-300 border border-emerald-600/50';
-
-            if (state.rhythm === 'VF') {
-                alarmText = '*** V-FIB / ARREST';
-                alarmClass = 'px-2 py-0.5 rounded text-xs font-extrabold tracking-wide alarm-blink';
-            } else if (state.rhythm === 'VT') {
-                alarmText = '*** V-TACHYCARDIA';
-                alarmClass = 'px-2 py-0.5 rounded text-xs font-extrabold tracking-wide alarm-blink';
-            } else if (state.chatter) {
-                alarmText = '*** ECMO SUCTION';
-                alarmClass = 'px-2 py-0.5 rounded text-xs font-extrabold tracking-wide alarm-blink';
-            } else if (state.deltaP > 85) {
-                alarmText = '*** HIGH OXY ΔP';
-                alarmClass = 'px-2 py-0.5 rounded text-xs font-extrabold tracking-wide alarm-blink';
-            } else if (Math.round(state.rRadialSpO2) < 82) {
-                alarmText = '*** DESAT SpO₂ <82';
-                alarmClass = 'px-2 py-0.5 rounded text-xs font-extrabold tracking-wide alarm-blink';
-            } else if (Math.round(state.hr) >= 135) {
-                alarmText = '*** Extreme Tachy';
-                alarmClass = 'px-2 py-0.5 rounded text-xs font-extrabold tracking-wide alarm-blink';
-            } else if (Math.round(state.map) < 58) {
-                alarmText = '** Low MAP <58';
-                alarmClass = 'px-2 py-0.5 rounded text-xs font-extrabold tracking-wide bg-amber-500 text-slate-950';
-            } else if (state.mode !== 'VV' && Math.round(state.pp) < 10) {
-                alarmText = '** Narrow PP / LV';
-                alarmClass = 'px-2 py-0.5 rounded text-xs font-extrabold tracking-wide bg-amber-500 text-slate-950';
-            }
-            banner.innerText = alarmText;
-            banner.className = alarmClass;
-        }
-
-        // =========================================================================
-        // 4B. REALISTIC BEDSIDE AUDIO ENGINE (WEB AUDIO API - ZERO EXTERNAL URLS)
-        // =========================================================================
-        const audio = {
-            enabled: false,
-            alarmMuted: false,
-            ctx: null,
-            masterGain: null,
-            pumpOsc: null,
-            pumpSubOsc: null,
-            pumpGain: null,
-            pumpFilter: null,
-            alarmTimer: 0,
-            readyTimer: 0,
-            chatterTimer: 0,
-            lastAlarmSeverity: 'none'
-        };
-
-        function initAudioEngine() {
-            try {
-                if (audio.ctx) return;
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                audio.ctx = new AudioCtx();
-
-                audio.masterGain = audio.ctx.createGain();
-                audio.masterGain.gain.value = 0.75;
-                audio.masterGain.connect(audio.ctx.destination);
-
-                // Continuous ECMO DP3 Centrifugal Pump Hum (dual filtered oscillators)
-                audio.pumpFilter = audio.ctx.createBiquadFilter();
-                audio.pumpFilter.type = 'lowpass';
-                audio.pumpFilter.frequency.value = 260;
-
-                audio.pumpGain = audio.ctx.createGain();
-                audio.pumpGain.gain.value = 0.0;
-
-                audio.pumpOsc = audio.ctx.createOscillator();
-                audio.pumpOsc.type = 'sawtooth';
-                audio.pumpOsc.frequency.value = 110;
-
-                audio.pumpSubOsc = audio.ctx.createOscillator();
-                audio.pumpSubOsc.type = 'triangle';
-                audio.pumpSubOsc.frequency.value = 55;
-
-                audio.pumpOsc.connect(audio.pumpFilter);
-                audio.pumpSubOsc.connect(audio.pumpFilter);
-                audio.pumpFilter.connect(audio.pumpGain);
-                audio.pumpGain.connect(audio.masterGain);
-
-                audio.pumpOsc.start();
-                audio.pumpSubOsc.start();
-            } catch (err) {
-                console.error('Audio init error:', err);
-            }
-        }
-
-        function toggleAudio() {
-            try {
-                if (!audio.ctx) initAudioEngine();
-                if (!audio.ctx) return;
-
-                audio.enabled = !audio.enabled;
-                if (audio.enabled && audio.ctx.state === 'suspended') {
-                    audio.ctx.resume();
-                }
-
-                const btn = document.getElementById('btn-audio-toggle');
-                const icon = document.getElementById('audio-icon');
-                const lbl = document.getElementById('audio-label');
-                if (audio.enabled) {
-                    btn.className = 'px-2.5 py-1 rounded-md text-xs font-extrabold border border-sky-400 bg-sky-900/80 text-white transition flex items-center gap-1';
-                    icon.innerText = '🔊';
-                    lbl.innerText = 'Sound ON';
-                    if (audio.pumpGain) {
-                        audio.pumpGain.gain.setTargetAtTime(0.055, audio.ctx.currentTime, 0.15);
-                    }
-                } else {
-                    btn.className = 'px-2.5 py-1 rounded-md text-xs font-extrabold border border-slate-500 bg-slate-800 text-slate-200 hover:border-sky-400 transition flex items-center gap-1';
-                    icon.innerText = '🔇';
-                    lbl.innerText = 'Sound OFF';
-                    if (audio.pumpGain) {
-                        audio.pumpGain.gain.setTargetAtTime(0.0, audio.ctx.currentTime, 0.08);
-                    }
-                }
-            } catch (err) {
-                console.error('Toggle audio error:', err);
-            }
-        }
-
-        function toggleAlarmMute() {
-            audio.alarmMuted = !audio.alarmMuted;
-            const btn = document.getElementById('btn-alarm-mute');
-            if (!btn) return;
-            if (audio.alarmMuted) {
-                btn.innerText = '🔕';
-                btn.className = 'px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-800 text-slate-400 border border-slate-700 transition';
-            } else {
-                btn.innerText = '🔔';
-                btn.className = 'px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-amber-200 border border-slate-600 transition';
-            }
-        }
-
-        // Philips IntelliVue Pulse Oximeter QRS Beep (pitch tracks SpO2: 100% -> 880Hz, 65% -> 460Hz)
-        function playQrsBeep(spo2) {
-            if (!audio.enabled || !audio.ctx || audio.ctx.state !== 'running') return;
-            try {
-                const now = audio.ctx.currentTime;
-                const clamped = Math.max(55, Math.min(100, spo2));
-                const freq = 420 + ((clamped - 55) / 45) * 460;
-
-                const osc = audio.ctx.createOscillator();
-                const gain = audio.ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(freq, now);
-
-                gain.gain.setValueAtTime(0.0001, now);
-                gain.gain.linearRampToValueAtTime(0.11, now + 0.008);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
-
-                osc.connect(gain);
-                gain.connect(audio.masterGain);
-                osc.start(now);
-                osc.stop(now + 0.095);
-            } catch (err) {}
-        }
-
-        // Clinical Monitor / ECMO Priority Alarm Chimes
-        function playAlarmChime(level) {
-            if (!audio.enabled || audio.alarmMuted || !audio.ctx || audio.ctx.state !== 'running') return;
-            try {
-                const now = audio.ctx.currentTime;
-                const notes = level === 'high'
-                    ? [960, 960, 960] // Urgent triple beep (Red alarm / VF / Chatter / Desat)
-                    : [660, 580];     // Medium double chime (Yellow alarm)
-                const step = level === 'high' ? 0.14 : 0.20;
-
-                notes.forEach((f, idx) => {
-                    const t = now + idx * step;
-                    const osc = audio.ctx.createOscillator();
-                    const gain = audio.ctx.createGain();
-                    osc.type = level === 'high' ? 'triangle' : 'sine';
-                    osc.frequency.setValueAtTime(f, t);
-
-                    gain.gain.setValueAtTime(0.0001, t);
-                    gain.gain.linearRampToValueAtTime(level === 'high' ? 0.09 : 0.06, t + 0.01);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
-
-                    osc.connect(gain);
-                    gain.connect(audio.masterGain);
-                    osc.start(t);
-                    osc.stop(t + 0.12);
-                });
-            } catch (err) {}
-        }
-
-        // Defibrillator Capacitor Charge Whine
-        function playDefibChargeSound() {
-            if (!audio.enabled || !audio.ctx || audio.ctx.state !== 'running') return;
-            try {
-                const now = audio.ctx.currentTime;
-                const osc = audio.ctx.createOscillator();
-                const gain = audio.ctx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(480, now);
-                osc.frequency.exponentialRampToValueAtTime(2100, now + 0.88);
-
-                gain.gain.setValueAtTime(0.001, now);
-                gain.gain.linearRampToValueAtTime(0.07, now + 0.15);
-                gain.gain.linearRampToValueAtTime(0.04, now + 0.85);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.90);
-
-                osc.connect(gain);
-                gain.connect(audio.masterGain);
-                osc.start(now);
-                osc.stop(now + 0.92);
-            } catch (err) {}
-        }
-
-        // Defibrillator Shock Discharge Thump
-        function playDefibShockSound() {
-            if (!audio.enabled || !audio.ctx || audio.ctx.state !== 'running') return;
-            try {
-                const now = audio.ctx.currentTime;
-                const osc = audio.ctx.createOscillator();
-                const gain = audio.ctx.createGain();
-                osc.type = 'square';
-                osc.frequency.setValueAtTime(220, now);
-                osc.frequency.exponentialRampToValueAtTime(45, now + 0.14);
-
-                gain.gain.setValueAtTime(0.18, now);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-
-                osc.connect(gain);
-                gain.connect(audio.masterGain);
-                osc.start(now);
-                osc.stop(now + 0.18);
-            } catch (err) {}
-        }
-
-        // Continuous ECMO DP3 Pump Hum, Suction Chatter & Periodic Alarm Scheduler
-        function updateBedsideAudio(dt) {
-            if (!audio.enabled || !audio.ctx || audio.ctx.state !== 'running') return;
-            try {
-                const now = audio.ctx.currentTime;
-
-                // 1. ECMO Centrifugal Pump RPM -> Pitch & Harmonic Hum
-                const baseFreq = 58 + ((state.rpm - 1500) / 8000) * 145; // ~58Hz to ~203Hz
-                let chatterMod = 0;
-                let targetGain = 0.032 + (state.rpm / 9500) * 0.038;
-
-                if (state.chatter) {
-                    // Rapid acoustic flutter mimicking venous line chatter / cavitation
-                    audio.chatterTimer += dt * 42;
-                    chatterMod = Math.sin(audio.chatterTimer) * 24;
-                    targetGain += Math.abs(Math.sin(audio.chatterTimer * 0.7)) * 0.045;
-                }
-
-                audio.pumpOsc.frequency.setTargetAtTime(Math.max(40, baseFreq + chatterMod), now, 0.06);
-                audio.pumpSubOsc.frequency.setTargetAtTime(Math.max(25, (baseFreq * 0.5) + chatterMod * 0.5), now, 0.06);
-                audio.pumpFilter.frequency.setTargetAtTime(state.chatter ? 520 : (190 + (state.rpm / 9500) * 180), now, 0.08);
-                audio.pumpGain.gain.setTargetAtTime(targetGain, now, 0.08);
-
-                // 2. Defibrillator Ready Beep while Charged
-                if (state.defib.charged) {
-                    audio.readyTimer += dt;
-                    if (audio.readyTimer >= 0.75) {
-                        audio.readyTimer = 0;
-                        const osc = audio.ctx.createOscillator();
-                        const gain = audio.ctx.createGain();
-                        osc.type = 'sine';
-                        osc.frequency.setValueAtTime(1650, now);
-                        gain.gain.setValueAtTime(0.04, now);
-                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
-                        osc.connect(gain);
-                        gain.connect(audio.masterGain);
-                        osc.start(now);
-                        osc.stop(now + 0.13);
-                    }
-                } else {
-                    audio.readyTimer = 0;
-                }
-
-                // 3. Monitor & ECMO Alarm Cadence
-                const highAlarm = (state.rhythm === 'VF' || state.rhythm === 'VT' || state.chatter || state.deltaP > 85 || Math.round(state.rRadialSpO2) < 82 || Math.round(state.hr) >= 135);
-                const medAlarm = !highAlarm && (Math.round(state.map) < 58 || (state.mode !== 'VV' && Math.round(state.pp) < 10));
-                const severity = highAlarm ? 'high' : (medAlarm ? 'med' : 'none');
-
-                if (severity !== 'none') {
-                    audio.alarmTimer += dt;
-                    const interval = severity === 'high' ? 2.6 : 4.2;
-                    if (audio.alarmTimer >= interval) {
-                        audio.alarmTimer = 0;
-                        playAlarmChime(severity);
-                    }
-                } else {
-                    audio.alarmTimer = 2.0; // Ready quickly if new alarm starts
-                }
-            } catch (err) {}
-        }
-
-        // =========================================================================
-        // 5. CANVAS ENGINE: INTELLIVUE MONITOR, HUMAN/CIRCUIT & XENIOS TREND
-        // =========================================================================
-        const monCanvas = document.getElementById('monitorCanvas');
-        const monCtx = monCanvas.getContext('2d');
-        const cirCanvas = document.getElementById('circuitCanvas');
-        const cirCtx = cirCanvas.getContext('2d');
-        const trdCanvas = document.getElementById('trendCanvas');
-        const trdCtx = trdCanvas.getContext('2d');
-
-        function safeRoundRect(ctx, x, y, w, h, r) {
-            if (typeof ctx.roundRect === 'function') {
-                ctx.roundRect(x, y, w, h, r);
-            } else {
-                ctx.moveTo(x + r, y);
-                ctx.arcTo(x + w, y, x + w, y + h, r);
-                ctx.arcTo(x + w, y + h, x, y + h, r);
-                ctx.arcTo(x, y + h, x, y, r);
-                ctx.arcTo(x, y, x + w, y, r);
-                ctx.closePath();
-            }
-        }
-
-        function resizeAllCanvases() {
-            const setSize = (canvas, wrapId, fallbackW, fallbackH) => {
-                const wrap = document.getElementById(wrapId);
-                if (!wrap || !canvas) return;
-                const rect = wrap.getBoundingClientRect();
-                const dpr = Math.min(window.devicePixelRatio || 1, 2);
-                const w = Math.max(200, Math.floor(rect.width || fallbackW));
-                const h = Math.max(70, Math.floor(rect.height || fallbackH));
-                if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
-                    canvas.width = Math.floor(w * dpr);
-                    canvas.height = Math.floor(h * dpr);
-                    const ctx = canvas.getContext('2d');
-                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                }
-            };
-            setSize(monCanvas, 'monitor-canvas-wrap', 320, 230);
-            setSize(cirCanvas, 'circuit-canvas-wrap', 420, 340);
-            setSize(trdCanvas, 'trend-canvas-wrap', 360, 86);
-            monCtx.fillStyle = '#000000';
-            monCtx.fillRect(0, 0, monCanvas.width, monCanvas.height);
-        }
-
-        // Color interpolator: Deoxygenated Venous Purple (#3e143a) -> Bright Arterial Crimson (#ef4444)
-        function satToBloodColor(sat) {
-            const t = Math.max(0, Math.min(1, (sat - 50) / 50));
-            const r = Math.round(62 + (239 - 62) * t);
-            const g = Math.round(20 + (48 - 20) * t);
-            const b = Math.round(58 + (48 - 58) * t);
-            return `rgb(${r}, ${g}, ${b})`;
-        }
-
-        // --- A. PHILIPS INTELLIVUE OSCILLOSCOPE SWEEP ---
-        let monSweepX = 0;
-        let lastMonY = { ecg: 0, pleth: 0, art: 0, co2: 0 };
-        let beatPhase = 0;
-        let respPhase = 0;
-
-        function drawMonitorStep(dt) {
-            const w = monCanvas.clientWidth || 320;
-            const h = monCanvas.clientHeight || 230;
-            if (w < 10 || h < 10) return;
-
-            const speedPx = 78 * dt;
-            const nextX = (monSweepX + speedPx) % w;
-
-            // Erase ahead of sweep bar
-            monCtx.fillStyle = '#000000';
-            monCtx.fillRect(monSweepX, 0, speedPx + 14, h);
-            if (nextX < monSweepX) {
-                monCtx.fillRect(0, 0, nextX + 14, h);
-            }
-
-            // Subtle horizontal reference grid lines
-            monCtx.strokeStyle = 'rgba(51, 65, 85, 0.28)';
-            monCtx.lineWidth = 1;
-            [0.25, 0.50, 0.75].forEach(frac => {
-                monCtx.beginPath();
-                monCtx.moveTo(monSweepX, h * frac);
-                monCtx.lineTo(monSweepX + speedPx + 2, h * frac);
-                monCtx.stroke();
-            });
-
-            // Advance cardiac & respiratory phases
-            const prevBeatPhase = beatPhase;
-            const effHR = state.rhythm === 'VF' ? 180 : Math.max(40, state.hr);
-            beatPhase = (beatPhase + (effHR / 60) * dt) % 1.0;
-            respPhase = (respPhase + (Math.max(8, state.rr) / 60) * dt) % 1.0;
-
-            // Trigger SpO2-pitched QRS pulse beep on each R-wave peak
-            if (state.rhythm !== 'VF' && prevBeatPhase < 0.28 && beatPhase >= 0.28) {
-                playQrsBeep(state.rRadialSpO2);
-            }
-
-            // 1. ECG Waveform (Lead II)
-            const ecgBase = h * 0.14;
-            let ecgVal = 0;
-            if (state.defib.shockArtifact > 0) {
-                ecgVal = (state.defib.shockArtifact % 2 === 0 ? 1.8 : -1.5);
-                state.defib.shockArtifact--;
-            } else if (state.rhythm === 'VF') {
-                ecgVal = Math.sin(beatPhase * Math.PI * 10) * 0.55 + Math.cos(beatPhase * Math.PI * 17) * 0.4;
-            } else if (state.rhythm === 'VT') {
-                ecgVal = Math.sin(beatPhase * Math.PI * 2) * 1.15 - Math.sin(beatPhase * Math.PI * 4) * 0.35;
-            } else {
-                // Sinus / SVT P-QRS-T
-                const p = beatPhase;
-                if (state.rhythm !== 'SVT' && p > 0.10 && p < 0.20) ecgVal = Math.sin((p - 0.10) / 0.10 * Math.PI) * 0.18;
-                else if (p >= 0.24 && p < 0.27) ecgVal = -0.22;
-                else if (p >= 0.27 && p < 0.31) ecgVal = 1.25;
-                else if (p >= 0.31 && p < 0.34) ecgVal = -0.35;
-                else if (p >= 0.44 && p < 0.62) ecgVal = Math.sin((p - 0.44) / 0.18 * Math.PI) * 0.28;
-            }
-            const ecgY = ecgBase - ecgVal * (h * 0.085);
-
-            // Sync R-wave triangle marker
-            if (state.defib.sync && state.rhythm !== 'VF' && beatPhase >= 0.27 && beatPhase < 0.31) {
-                monCtx.fillStyle = '#facc15';
-                monCtx.beginPath();
-                monCtx.moveTo(nextX, ecgBase - h * 0.11);
-                monCtx.lineTo(nextX - 3, ecgBase - h * 0.13);
-                monCtx.lineTo(nextX + 3, ecgBase - h * 0.13);
-                monCtx.fill();
-            }
-
-            // 2. Plethysmograph (Cyan)
-            const plethBase = h * 0.42;
-            const ppAmp = Math.min(1.0, Math.max(0.06, state.pp / 38));
-            const plethWave = state.rhythm === 'VF'
-                ? (Math.random() - 0.5) * 0.04
-                : (Math.pow(Math.max(0, Math.sin((beatPhase - 0.15 + 1) % 1 * Math.PI)), 2.2) +
-                   0.30 * Math.pow(Math.max(0, Math.sin((beatPhase - 0.42 + 1) % 1 * Math.PI)), 4));
-            const plethY = plethBase - (plethWave * ppAmp * h * 0.13);
-
-            // 3. Arterial Line Waveform (Red) with IABP Diastolic Augmentation
-            const artTop = h * 0.53;
-            const artBot = h * 0.74;
-            const pShift = (beatPhase - 0.12 + 1) % 1;
-            let artShape = 0;
-            if (state.rhythm !== 'VF') {
-                if (pShift < 0.32) {
-                    artShape = Math.sin((pShift / 0.32) * Math.PI);
-                } else {
-                    const d = (pShift - 0.32) / 0.68;
-                    artShape = Math.exp(-d * 3.0) * 0.48 + (state.iabp ? Math.sin(Math.min(1, d * 2.2) * Math.PI) * 0.85 : 0);
-                }
-            }
-            const curPressure = state.dia + (artShape * state.pp);
-            const artNorm = Math.max(0.02, Math.min(0.98, curPressure / 135));
-            const artY = artBot - artNorm * (artBot - artTop);
-
-            // 4. Capnography / Resp (Yellow)
-            const co2Base = h * 0.96;
-            const co2Amp = Math.min(1.0, Math.max(0.15, state.etco2 / 48));
-            let co2Val = 0;
-            if (respPhase > 0.35 && respPhase < 0.85) {
-                const t = (respPhase - 0.35) / 0.50;
-                co2Val = t < 0.15 ? (t / 0.15) : (t < 0.88 ? 0.92 + (t * 0.12) : (1 - (t - 0.88) / 0.12));
-            }
-            const co2Y = co2Base - (co2Val * co2Amp * h * 0.16);
-
-            // Draw segments only when not wrapping across right edge
-            if (nextX >= monSweepX) {
-                const drawSeg = (y1, y2, color, lw) => {
-                    monCtx.strokeStyle = color;
-                    monCtx.lineWidth = lw;
-                    monCtx.beginPath();
-                    monCtx.moveTo(monSweepX, y1);
-                    monCtx.lineTo(nextX, y2);
-                    monCtx.stroke();
-                };
-                drawSeg(lastMonY.ecg || ecgY, ecgY, '#4ade80', 1.8);
-                drawSeg(lastMonY.pleth || plethY, plethY, '#22d3ee', 1.7);
-                drawSeg(lastMonY.art || artY, artY, '#f87171', 1.9);
-                drawSeg(lastMonY.co2 || co2Y, co2Y, '#fde047', 1.7);
-            }
-
-            lastMonY = { ecg: ecgY, pleth: plethY, art: artY, co2: co2Y };
-            monSweepX = nextX;
-        }
-
-        // --- B. ANATOMICAL HUMAN + 4-CHAMBER HEART + NOVALUNG ECMO CIRCUIT ---
-        let animTime = 0;
-        let impellerAngle = 0;
-
-        function drawCircuit(dt) {
-            const w = cirCanvas.clientWidth || 420;
-            const h = cirCanvas.clientHeight || 340;
-            if (w < 10 || h < 10) return;
-
-            animTime += dt;
-            impellerAngle += dt * (state.rpm / 220);
-
-            cirCtx.clearRect(0, 0, w, h);
-
-            // Subtle dark medical grid background
-            cirCtx.fillStyle = '#060911';
-            cirCtx.fillRect(0, 0, w, h);
-            cirCtx.strokeStyle = 'rgba(30, 41, 59, 0.35)';
-            cirCtx.lineWidth = 1;
-            for (let gx = 0; gx < w; gx += 28) {
-                cirCtx.beginPath(); cirCtx.moveTo(gx, 0); cirCtx.lineTo(gx, h); cirCtx.stroke();
-            }
-            for (let gy = 0; gy < h; gy += 28) {
-                cirCtx.beginPath(); cirCtx.moveTo(0, gy); cirCtx.lineTo(w, gy); cirCtx.stroke();
-            }
-
-            const venColor = satToBloodColor(state.sPreOxy);
-            const artColor = satToBloodColor(state.sPostOxy);
-            const upperColor = satToBloodColor(state.rRadialSpO2);
-            const chatterJit = state.chatter ? (Math.sin(animTime * 55) * 3.5) : 0;
-
-            // --- ANATOMICAL HUMAN BODY, LUNGS, 4-CHAMBER HEART & GREAT VESSELS (LEFT SIDE) ---
-            const px = w * 0.26;
-            const py = h * 0.50;
-            const sc = Math.min(w / 390, h / 375);
-
-            cirCtx.save();
-
-            // 1. Human Silhouette (Head, Neck, Shoulders, Torso, Pelvis, Thighs)
-            cirCtx.fillStyle = 'rgba(30, 41, 59, 0.55)';
-            cirCtx.strokeStyle = '#64748b';
-            cirCtx.lineWidth = 1.6;
-
-            // Head
-            cirCtx.beginPath();
-            cirCtx.ellipse(px, py - 142 * sc, 21 * sc, 26 * sc, 0, 0, Math.PI * 2);
-            cirCtx.fill(); cirCtx.stroke();
-
-            // Neck & Torso & Upper Thighs
-            cirCtx.beginPath();
-            cirCtx.moveTo(px - 10 * sc, py - 117 * sc);
-            cirCtx.lineTo(px - 12 * sc, py - 104 * sc);
-            cirCtx.quadraticCurveTo(px - 56 * sc, py - 98 * sc, px - 60 * sc, py - 60 * sc);
-            cirCtx.lineTo(px - 54 * sc, py + 45 * sc);
-            cirCtx.quadraticCurveTo(px - 56 * sc, py + 88 * sc, px - 46 * sc, py + 150 * sc);
-            cirCtx.lineTo(px - 12 * sc, py + 150 * sc);
-            cirCtx.lineTo(px - 5 * sc, py + 96 * sc);
-            cirCtx.lineTo(px + 5 * sc, py + 96 * sc);
-            cirCtx.lineTo(px + 12 * sc, py + 150 * sc);
-            cirCtx.lineTo(px + 46 * sc, py + 150 * sc);
-            cirCtx.quadraticCurveTo(px + 56 * sc, py + 88 * sc, px + 54 * sc, py + 45 * sc);
-            cirCtx.lineTo(px + 60 * sc, py - 60 * sc);
-            cirCtx.quadraticCurveTo(px + 56 * sc, py - 98 * sc, px + 12 * sc, py - 104 * sc);
-            cirCtx.lineTo(px + 10 * sc, py - 117 * sc);
-            cirCtx.closePath();
-            cirCtx.fill(); cirCtx.stroke();
-
-            // 2. Breathing Lungs (Expand gently with ventilator/respiratory phase)
-            const lungExpand = 1 + Math.sin(respPhase * Math.PI * 2) * 0.04;
-            const lungTint = state.pcwp > 24 ? 'rgba(99, 102, 241, 0.38)' : 'rgba(56, 189, 248, 0.20)';
-            cirCtx.fillStyle = lungTint;
-            cirCtx.strokeStyle = state.pcwp > 24 ? '#a5b4fc' : '#38bdf8';
-            cirCtx.lineWidth = 1.2;
-
-            // Right Lung (viewer's left)
-            cirCtx.beginPath();
-            cirCtx.ellipse(px - 29 * sc, py - 52 * sc, 18 * sc * lungExpand, 38 * sc * lungExpand, 0.08, 0, Math.PI * 2);
-            cirCtx.fill(); cirCtx.stroke();
-
-            // Left Lung (viewer's right)
-            cirCtx.beginPath();
-            cirCtx.ellipse(px + 29 * sc, py - 52 * sc, 17 * sc * lungExpand, 37 * sc * lungExpand, -0.08, 0, Math.PI * 2);
-            cirCtx.fill(); cirCtx.stroke();
-
-            // 3. Great Vessels: SVC, IVC, Femoral Vein (Blue/Venous)
-            cirCtx.strokeStyle = venColor;
-            cirCtx.lineWidth = 7 * sc;
-            cirCtx.lineCap = 'round';
-            // SVC + Right IJ
-            cirCtx.beginPath();
-            cirCtx.moveTo(px - 10 * sc, py - 112 * sc);
-            cirCtx.lineTo(px - 11 * sc, py - 66 * sc);
-            cirCtx.stroke();
-            // IVC + Right Femoral Vein
-            cirCtx.beginPath();
-            cirCtx.moveTo(px - 11 * sc, py - 38 * sc);
-            cirCtx.lineTo(px - 11 * sc, py + 72 * sc);
-            cirCtx.lineTo(px - 26 * sc, py + 138 * sc);
-            cirCtx.stroke();
-
-            // 4. Great Vessels: Aortic Arch, Descending Aorta & Femoral Artery (Upper -> Lower Mixing Gradient)
-            const aoGrad = cirCtx.createLinearGradient(px, py - 95 * sc, px, py + 130 * sc);
-            aoGrad.addColorStop(0, upperColor);
-            aoGrad.addColorStop(Math.max(0.15, Math.min(0.85, state.watershedPos)), upperColor);
-            aoGrad.addColorStop(Math.min(0.95, state.watershedPos + 0.15), artColor);
-            aoGrad.addColorStop(1, artColor);
-
-            cirCtx.strokeStyle = aoGrad;
-            cirCtx.lineWidth = 7.5 * sc;
-            cirCtx.beginPath();
-            cirCtx.moveTo(px + 6 * sc, py - 64 * sc);
-            cirCtx.bezierCurveTo(px + 10 * sc, py - 92 * sc, px + 26 * sc, py - 90 * sc, px + 14 * sc, py - 60 * sc);
-            cirCtx.lineTo(px + 12 * sc, py + 72 * sc);
-            cirCtx.lineTo(px + 26 * sc, py + 138 * sc);
-            cirCtx.stroke();
-
-            // IABP Balloon inside Descending Thoracic Aorta (when active)
-            if (state.iabp) {
-                const iabpInflate = (beatPhase > 0.35 && beatPhase < 0.85) ? 1.0 : 0.35;
-                cirCtx.fillStyle = 'rgba(34, 211, 238, 0.85)';
-                cirCtx.strokeStyle = '#cffafe';
-                cirCtx.lineWidth = 1.2;
-                cirCtx.beginPath();
-                cirCtx.ellipse(px + 12 * sc, py + 2 * sc, (4.5 * iabpInflate + 1.5) * sc, 20 * sc, 0, 0, Math.PI * 2);
-                cirCtx.fill(); cirCtx.stroke();
-            }
-
-            // 5. 4-Chamber Anatomical Heart (RA, RV, LA, LV) with live systolic contraction
-            const hx = px + 1 * sc;
-            const hy = py - 50 * sc;
-            const contract = state.rhythm === 'VF'
-                ? (Math.sin(animTime * 45) * 0.025)
-                : (beatPhase > 0.25 && beatPhase < 0.45 ? -(state.lvEjectionFrac / 550) : 0);
-            const hSc = sc * (1 + contract);
-
-            // Outer Pericardial/Myocardial Contour
-            cirCtx.fillStyle = '#450a0a';
-            cirCtx.strokeStyle = '#fca5a5';
-            cirCtx.lineWidth = 1.6;
-            cirCtx.beginPath();
-            cirCtx.ellipse(hx, hy, 22 * hSc, 26 * hSc, 0.22, 0, Math.PI * 2);
-            cirCtx.fill(); cirCtx.stroke();
-
-            // Four Distinct Chambers
-            // RA (top-left)
-            cirCtx.fillStyle = venColor;
-            cirCtx.beginPath(); cirCtx.ellipse(hx - 9 * hSc, hy - 9 * hSc, 8.5 * hSc, 9.5 * hSc, 0, 0, Math.PI * 2); cirCtx.fill();
-            // RV (bottom-left)
-            cirCtx.fillStyle = venColor;
-            cirCtx.beginPath(); cirCtx.ellipse(hx - 7 * hSc, hy + 10 * hSc, 8.5 * hSc, 10.5 * hSc, -0.15, 0, Math.PI * 2); cirCtx.fill();
-            // LA (top-right)
-            cirCtx.fillStyle = upperColor;
-            cirCtx.beginPath(); cirCtx.ellipse(hx + 8 * hSc, hy - 9 * hSc, 8 * hSc, 9 * hSc, 0, 0, Math.PI * 2); cirCtx.fill();
-            // LV (bottom-right, distends if PCWP > 24)
-            const lvDistend = state.pcwp > 24 ? 1.18 : 1.0;
-            cirCtx.fillStyle = upperColor;
-            cirCtx.beginPath(); cirCtx.ellipse(hx + 8 * hSc, hy + 10 * hSc, 9 * hSc * lvDistend, 11.5 * hSc * lvDistend, 0.18, 0, Math.PI * 2); cirCtx.fill();
-
-            // Interventricular / Interatrial Septum cross
-            cirCtx.strokeStyle = 'rgba(255,255,255,0.45)';
-            cirCtx.lineWidth = 1.2;
-            cirCtx.beginPath();
-            cirCtx.moveTo(hx, hy - 21 * hSc); cirCtx.lineTo(hx, hy + 21 * hSc);
-            cirCtx.moveTo(hx - 18 * hSc, hy); cirCtx.lineTo(hx + 18 * hSc, hy);
-            cirCtx.stroke();
-
-            // Chamber Labels (RA, RV, LA, LV)
-            cirCtx.fillStyle = '#ffffff';
-            cirCtx.font = `800 ${Math.max(9, Math.round(9 * sc))}px Inter, sans-serif`;
-            cirCtx.textAlign = 'center';
-            cirCtx.fillText('RA', hx - 9 * sc, hy - 6 * sc);
-            cirCtx.fillText('RV', hx - 7 * sc, hy + 13 * sc);
-            cirCtx.fillText('LA', hx + 8 * sc, hy - 6 * sc);
-            cirCtx.fillText('LV', hx + 8 * sc, hy + 13 * sc);
-
-            // Vessel Mini Labels
-            cirCtx.fillStyle = '#e2e8f0';
-            cirCtx.font = '800 9px Inter, sans-serif';
-            cirCtx.fillText('SVC', px - 24 * sc, py - 94 * sc);
-            cirCtx.fillText('IVC', px - 24 * sc, py + 24 * sc);
-            cirCtx.fillText('Ao', px + 24 * sc, py + 24 * sc);
-
-            // Upper / Lower SpO2 Badges on patient
-            cirCtx.textAlign = 'center';
-            cirCtx.font = '800 11px "JetBrains Mono", monospace';
-            cirCtx.fillStyle = state.rRadialSpO2 < 85 ? '#d8b4fe' : '#6ee7b7';
-            cirCtx.fillText(`R.Rad ${Math.round(state.rRadialSpO2)}%`, px, py - 172 * sc);
-            cirCtx.fillStyle = state.femoralSpO2 < 85 ? '#d8b4fe' : '#6ee7b7';
-            cirCtx.fillText(`Fem ${Math.round(state.femoralSpO2)}%`, px, py + 166 * sc);
-            cirCtx.restore();
-
-            // --- ECMO CIRCUIT GEOMETRY (RIGHT SIDE: DP3 PUMP & NOVALUNG OXYGENATOR) ---
-            const pumpX = w * 0.60;
-            const pumpY = h * 0.72;
-            const oxyX = w * 0.84;
-            const oxyY = h * 0.44;
-
-            // Determine exact anatomical cannulation anchor coordinates
-            const drainPt = state.drainSite === 'ra_central'
-                ? { x: hx - 10 * sc, y: hy - 8 * sc }
-                : state.drainSite === 'ij_v'
-                    ? { x: px - 10 * sc, y: py - 106 * sc }
-                    : { x: px - 24 * sc, y: py + 124 * sc };
-
-            const returnPt = state.returnSite === 'aorta_central'
-                ? { x: px + 14 * sc, y: py - 74 * sc }
-                : state.returnSite === 'axil_a'
-                    ? { x: px + 44 * sc, y: py - 76 * sc }
-                    : state.returnSite === 'ij_v_ret'
-                        ? { x: px - 10 * sc, y: py - 108 * sc }
-                        : { x: px + 24 * sc, y: py + 124 * sc };
-
-            // Helper to draw tubing + animated blood flow particles
-            const drawTube = (pts, color, widthPx, flowDir) => {
-                cirCtx.save();
-                cirCtx.strokeStyle = 'rgba(255,255,255,0.22)';
-                cirCtx.lineWidth = widthPx + 3;
-                cirCtx.lineCap = 'round';
-                cirCtx.lineJoin = 'round';
-                cirCtx.beginPath();
-                cirCtx.moveTo(pts[0].x, pts[0].y);
-                for (let i = 1; i < pts.length; i++) cirCtx.lineTo(pts[i].x, pts[i].y);
-                cirCtx.stroke();
-
-                cirCtx.strokeStyle = color;
-                cirCtx.lineWidth = widthPx;
-                cirCtx.beginPath();
-                cirCtx.moveTo(pts[0].x, pts[0].y);
-                for (let i = 1; i < pts.length; i++) cirCtx.lineTo(pts[i].x, pts[i].y);
-                cirCtx.stroke();
-
-                // Animated moving RBC pulses along tubing segments
-                const speed = Math.max(0.25, state.flow * 0.55);
-                cirCtx.fillStyle = 'rgba(255,255,255,0.75)';
-                for (let i = 0; i < pts.length - 1; i++) {
-                    const p0 = pts[i], p1 = pts[i + 1];
-                    const segLen = Math.hypot(p1.x - p0.x, p1.y - p0.y);
-                    const count = Math.max(2, Math.floor(segLen / 34));
-                    for (let k = 0; k < count; k++) {
-                        let frac = ((k / count) + (animTime * speed * flowDir)) % 1.0;
-                        if (frac < 0) frac += 1.0;
-                        const bx = p0.x + (p1.x - p0.x) * frac;
-                        const by = p0.y + (p1.y - p0.y) * frac;
-                        cirCtx.beginPath();
-                        cirCtx.arc(bx, by, 2.3, 0, Math.PI * 2);
-                        cirCtx.fill();
-                    }
-                }
-                cirCtx.restore();
-            };
-
-            // 1. Venous Drainage Line (Patient -> DP3 Pump) with chatter vibration
-            drawTube([
-                drainPt,
-                { x: drainPt.x + 28, y: pumpY + chatterJit },
-                { x: pumpX - 24, y: pumpY + chatterJit }
-            ], venColor, 8, 1);
-
-            // 2. LV Vent Line (LV Apex -> Venous Drainage Line) when active
-            if (state.lvVent && state.mode !== 'VV') {
-                drawTube([
-                    { x: hx + 10 * sc, y: hy + 18 * sc },
-                    { x: px + 46 * sc, y: py + 40 * sc },
-                    { x: pumpX - 45, y: pumpY }
-                ], '#f59e0b', 4.5, 1);
-            }
-
-            // 3. Pre-Oxygenator Line (DP3 Pump -> Bottom of Novalung Oxygenator)
-            drawTube([
-                { x: pumpX + 24, y: pumpY },
-                { x: oxyX, y: pumpY },
-                { x: oxyX, y: oxyY + 52 }
-            ], venColor, 8, 1);
-
-            // 4. Post-Oxygenator Return Line (Top of Novalung -> Patient Return Vessel)
-            drawTube([
-                { x: oxyX, y: oxyY - 52 },
-                { x: oxyX, y: Math.min(oxyY - 76, returnPt.y - 16) },
-                { x: returnPt.x + 24, y: Math.min(oxyY - 76, returnPt.y - 16) },
-                returnPt
-            ], artColor, 8, 1);
-
-            // --- DP3 CENTRIFUGAL PUMP HEAD ---
-            cirCtx.save();
-            cirCtx.translate(pumpX, pumpY);
-            cirCtx.fillStyle = '#0f172a';
-            cirCtx.strokeStyle = '#38bdf8';
-            cirCtx.lineWidth = 2.2;
-            cirCtx.beginPath(); cirCtx.arc(0, 0, 23, 0, Math.PI * 2); cirCtx.fill(); cirCtx.stroke();
-
-            // Spinning Impeller Blades
-            cirCtx.rotate(impellerAngle);
-            cirCtx.strokeStyle = '#7dd3fc';
-            cirCtx.lineWidth = 2.5;
-            for (let b = 0; b < 4; b++) {
-                cirCtx.rotate(Math.PI / 2);
-                cirCtx.beginPath(); cirCtx.moveTo(0, 0); cirCtx.lineTo(17, 0); cirCtx.stroke();
-            }
-            cirCtx.restore();
-
-            cirCtx.fillStyle = '#ffffff';
-            cirCtx.font = '800 10px Inter, sans-serif';
-            cirCtx.textAlign = 'center';
-            cirCtx.fillText('DP3 PUMP', pumpX, pumpY + 34);
-
-            // --- NOVALUNG HOLLOW-FIBER OXYGENATOR ---
-            const ow = 48, oh = 104;
-            cirCtx.save();
-            const oxyGrad = cirCtx.createLinearGradient(oxyX, oxyY + oh / 2, oxyX, oxyY - oh / 2);
-            oxyGrad.addColorStop(0, venColor);
-            oxyGrad.addColorStop(1, artColor);
-            cirCtx.fillStyle = oxyGrad;
-            cirCtx.strokeStyle = state.deltaP > 85 ? '#f87171' : '#94a3b8';
-            cirCtx.lineWidth = 2.4;
-            cirCtx.beginPath();
-            safeRoundRect(cirCtx, oxyX - ow / 2, oxyY - oh / 2, ow, oh, 8);
-            cirCtx.fill(); cirCtx.stroke();
-
-            // Hollow fiber diagonal mesh texture
-            cirCtx.strokeStyle = 'rgba(255,255,255,0.18)';
-            cirCtx.lineWidth = 1;
-            for (let fy = -oh / 2 + 10; fy < oh / 2 - 6; fy += 10) {
-                cirCtx.beginPath();
-                cirCtx.moveTo(oxyX - ow / 2 + 4, oxyY + fy);
-                cirCtx.lineTo(oxyX + ow / 2 - 4, oxyY + fy - 6);
-                cirCtx.stroke();
-            }
-
-            // Clot visual if Oxygenator Thrombosis
-            if (state.deltaP > 85) {
-                cirCtx.fillStyle = 'rgba(20, 5, 10, 0.72)';
-                cirCtx.beginPath(); cirCtx.ellipse(oxyX, oxyY + 12, 15, 22, 0.2, 0, Math.PI * 2); cirCtx.fill();
-            }
-
-            cirCtx.fillStyle = '#ffffff';
-            cirCtx.font = '800 10px Inter, sans-serif';
-            cirCtx.textAlign = 'center';
-            cirCtx.fillText('NOVALUNG OXY', oxyX, oxyY + oh / 2 + 14);
-            cirCtx.restore();
-
-            // Inline Pressure Pill Badges on Circuit
-            drawCircuitBadge((px + pumpX) * 0.56, pumpY - 18, `p1 ${Math.round(state.p1)}`, state.p1 < -65);
-            drawCircuitBadge((pumpX + oxyX) * 0.52, pumpY - 18, `p2 ${Math.round(state.p2)}`, state.p2 > 280);
-            drawCircuitBadge(oxyX - 50, oxyY - 30, `p3 ${Math.round(state.p3)}`, state.p3 > 290);
-        }
-
-        function drawCircuitBadge(x, y, text, danger) {
-            cirCtx.save();
-            cirCtx.fillStyle = danger ? 'rgba(153, 27, 27, 0.95)' : 'rgba(15, 23, 42, 0.95)';
-            cirCtx.strokeStyle = danger ? '#f87171' : '#7dd3fc';
-            cirCtx.lineWidth = 1.4;
-            cirCtx.beginPath(); safeRoundRect(cirCtx, x - 32, y - 10, 64, 20, 4); cirCtx.fill(); cirCtx.stroke();
-            cirCtx.fillStyle = danger ? '#ffffff' : '#e0f2fe';
-            cirCtx.font = '800 10.5px "JetBrains Mono", monospace';
-            cirCtx.textAlign = 'center';
-            cirCtx.fillText(text, x, y + 3.5);
-            cirCtx.restore();
-        }
-
-        // --- C. XENIOS MULTI-CHANNEL SCROLLING TREND GRAPH ---
-        let trendAccum = 0;
-        function updateAndDrawTrend(dt) {
-            trendAccum += dt;
-            if (trendAccum >= 0.45) {
-                trendAccum = 0;
-                const jitter = state.chatter ? (Math.random() - 0.5) * 18 : (Math.random() - 0.5) * 1.5;
-                trendHistory.push({
-                    flow: state.flow + (Math.random() - 0.5) * 0.05,
-                    p1: state.p1 + jitter,
-                    p2: state.p2 + jitter * 0.5,
-                    p3: state.p3 + jitter * 0.5
-                });
-                if (trendHistory.length > 60) trendHistory.shift();
-            }
-
-            const w = trdCanvas.clientWidth || 360;
-            const h = trdCanvas.clientHeight || 86;
-            if (w < 10 || h < 10) return;
-
-            trdCtx.fillStyle = '#141a24';
-            trdCtx.fillRect(0, 0, w, h);
-
-            // Grid
-            trdCtx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
-            trdCtx.lineWidth = 1;
-            for (let i = 1; i <= 3; i++) {
-                const y = (h / 4) * i;
-                trdCtx.beginPath(); trdCtx.moveTo(0, y); trdCtx.lineTo(w, y); trdCtx.stroke();
-            }
-
-            const drawLine = (key, minV, maxV, color) => {
-                trdCtx.strokeStyle = color;
-                trdCtx.lineWidth = 1.8;
-                trdCtx.beginPath();
-                trendHistory.forEach((pt, idx) => {
-                    const x = (idx / (trendHistory.length - 1)) * w;
-                    const norm = Math.max(0.04, Math.min(0.96, (pt[key] - minV) / (maxV - minV)));
-                    const y = h - norm * h;
-                    if (idx === 0) trdCtx.moveTo(x, y);
-                    else trdCtx.lineTo(x, y);
-                });
-                trdCtx.stroke();
-            };
-
-            drawLine('flow', 0, 7.5, '#fb923c'); // Orange Flow
-            drawLine('p1', -140, 20, '#60a5fa'); // Blue p1
-            drawLine('p2', 0, 380, '#22d3ee');   // Cyan p2
-            drawLine('p3', 0, 380, '#e879f9');   // Magenta p3
-        }
-
-        // =========================================================================
-        // 6. MAIN ANIMATION LOOP & GOOGLE SITES SAFE INITIALIZATION
-        // =========================================================================
-        let lastFrameTime = performance.now();
-        let started = false;
-
-        function animateLoop(now) {
-            try {
-                const dt = Math.min(0.05, Math.max(0.004, (now - lastFrameTime) / 1000));
-                lastFrameTime = now;
-                stepPhysiologicalLag(now, dt);
-                updateBedsideAudio(dt);
-                drawMonitorStep(dt);
-                drawCircuit(dt);
-                updateAndDrawTrend(dt);
-            } catch (err) {
-                console.error('animateLoop error:', err);
-            }
-            requestAnimationFrame(animateLoop);
-        }
-
-        function initADISIM() {
-            if (started) return;
-            started = true;
-            resizeAllCanvases();
-            applyScenario('cardiogenic_shock');
-
-            // Observe container resizes (critical for Google Sites & responsive mobile layouts)
-            if (typeof ResizeObserver !== 'undefined') {
-                const ro = new ResizeObserver(() => resizeAllCanvases());
-                ['monitor-canvas-wrap', 'circuit-canvas-wrap', 'trend-canvas-wrap'].forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) ro.observe(el);
-                });
-            }
-            window.addEventListener('resize', resizeAllCanvases);
-            setTimeout(resizeAllCanvases, 250);
-            setTimeout(resizeAllCanvases, 900);
-
-            lastFrameTime = performance.now();
-            requestAnimationFrame(animateLoop);
-        }
-
-        function setMobileTab(tab) {
-            const cols = {
-                monitor: document.getElementById('col-monitor'),
-                circuit: document.getElementById('col-circuit'),
-                console: document.getElementById('col-console')
-            };
-            Object.entries(cols).forEach(([key, el]) => {
-                if (!el) return;
-                if (tab === 'all' || tab === key) {
-                    el.classList.remove('hidden');
-                    el.classList.add('flex');
-                } else {
-                    el.classList.add('hidden', 'xl:flex');
-                    el.classList.remove('flex');
-                }
-            });
-
-            ['all', 'monitor', 'circuit', 'console'].forEach(t => {
-                const btn = document.getElementById('mob-tab-' + t);
-                if (!btn) return;
-                btn.className = (t === tab)
-                    ? 'py-1.5 rounded-md bg-sky-600 text-white transition'
-                    : 'py-1.5 rounded-md bg-slate-800 text-slate-200 transition';
-            });
-
-            // Recalculate canvas dimensions immediately after making a tab visible
-            setTimeout(resizeAllCanvases, 40);
-        }
-
-        // Expose all handlers explicitly on window for Google Sites iframe sandbox compatibility
-        window.setMode = setMode;
-        window.setMobileTab = setMobileTab;
-        window.applyScenario = applyScenario;
-        window.toggleAdjunct = toggleAdjunct;
-        window.giveFluidBolus = giveFluidBolus;
-        window.givePRBC = givePRBC;
-        window.stepRPM = stepRPM;
-        window.stepSweep = stepSweep;
-        window.stepFdO2 = stepFdO2;
-        window.stepDrug = stepDrug;
-        window.zeroDrugs = zeroDrugs;
-        window.onVentModeChange = onVentModeChange;
-        window.stepVent = stepVent;
-        window.stepDefibEnergy = stepDefibEnergy;
-        window.toggleDefibSync = toggleDefibSync;
-        window.triggerRhythm = triggerRhythm;
-        window.chargeDefib = chargeDefib;
-        window.deliverShock = deliverShock;
-        window.updateSimulation = updateSimulation;
-        window.toggleAudio = toggleAudio;
-        window.toggleAlarmMute = toggleAlarmMute;
-
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initADISIM);
-        } else {
-            initADISIM();
-        }
-    </script>
-</body>
-</html>
+        function updateVentLabelsForMode()
