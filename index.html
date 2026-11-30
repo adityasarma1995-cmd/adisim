@@ -103,7 +103,7 @@
             <span class="text-xs uppercase font-bold text-sky-200 shrink-0">Scenario:</span>
             <select id="scenario-select" onchange="applyScenario(this.value)" class="w-full sm:w-auto max-w-full min-w-0 bg-slate-900 border border-sky-400/60 text-white text-xs font-semibold rounded-md px-2.5 py-1.5 xl:py-1 focus:outline-none focus:border-sky-300">
                 <optgroup label="VA-ECMO Scenarios">
-                    <option value="photo_shock" selected>VA-ECMO: Cardiogenic Shock </option>
+                    <option value="cardiogenic_shock" selected>VA-ECMO: Refractory Cardiogenic Shock (SCAI-E)</option>
                     <option value="va_stable">VA-ECMO: Stabilized Support</option>
                     <option value="lv_distension">VA-ECMO: LV Distension &amp; Pulmonary Edema</option>
                     <option value="harlequin">VA-ECMO: North-South (Harlequin) Syndrome</option>
@@ -407,7 +407,7 @@
 
                 <!-- Clinical Insight Banner -->
                 <div id="clinical-notes" class="mt-1 px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs leading-snug text-slate-100 shrink-0">
-                    <strong class="text-rose-300">Cardiogenic Shock:</strong> Severe LV failure with narrow pulse pressure (59/54 mmHg, PP 5), tachycardia (HR 142), Hb 8.8 g/dL, and low upper SpO₂ (74%). Try stepping up RPM, cardioverting SVT, transfusing PRBC, or adding Dobutamine / IABP / LV Vent.
+                    <strong class="text-rose-300">Refractory Cardiogenic Shock (SCAI-E):</strong> Severe biventricular failure with narrow pulse pressure (59/54 mmHg, PP 5), SV tachycardia (HR 142), Hb 8.8 g/dL, and upper-body hypoxemia (SpO₂ 74%). Step up RPM, cardiovert SVT, transfuse PRBC, or add Dobutamine / IABP / LV Vent.
                 </div>
             </div>
 
@@ -711,7 +711,7 @@
         // =========================================================================
         const state = {
             mode: 'VA', // 'VA', 'VV', 'CENTRAL'
-            scenario: 'photo_shock',
+            scenario: 'cardiogenic_shock',
 
             // Console & Blender controls
             rpm: 6100,
@@ -817,13 +817,13 @@
         // 2. CLINICAL SCENARIO PRESETS (VA-ECMO & VV-ECMO)
         // =========================================================================
         const scenarios = {
-            photo_shock: {
+            cardiogenic_shock: {
                 mode: 'VA', drainSite: 'fem_v', drainSize: 23, returnSite: 'fem_a', returnSize: 17,
                 rpm: 6100, sweep: 3.5, fdo2: 80, volume: 95, hb: 8.8, baseLV: 15, baseLung: 25, baseSVR: 850, baseHR: 118,
                 lvVent: false, iabp: false,
                 drugs: { norad: 0.25, vaso: 0.03, dobut: 0.0, adren: 0.05, dopa: 0.0 },
                 oxyResistance: 1.55, oxyEfficiency: 0.96, recircFraction: 0.0,
-                note: '<strong class="text-rose-300">Cardiogenic Shock (Photo Case):</strong> Severe LV failure with narrow pulse pressure (59/54 mmHg, PP 5), tachycardia (HR 142), Hb 8.8 g/dL, and low upper SpO₂ (74%). Try stepping up RPM, cardioverting SVT, transfusing PRBC, or adding Dobutamine / IABP / LV Vent.'
+                note: '<strong class="text-rose-300">Refractory Cardiogenic Shock (SCAI-E):</strong> Severe biventricular failure with narrow pulse pressure (59/54 mmHg, PP 5), SV tachycardia (HR 142), Hb 8.8 g/dL, and upper-body hypoxemia (SpO₂ 74%). Step up RPM, cardiovert SVT, transfuse PRBC, or add Dobutamine / IABP / LV Vent.'
             },
             va_stable: {
                 mode: 'VA', drainSite: 'fem_v', drainSize: 23, returnSite: 'fem_a', returnSize: 17,
@@ -974,7 +974,7 @@
             state.oxyEfficiency = s.oxyEfficiency;
             state.recircFraction = s.recircFraction;
 
-            state.rhythm = (key === 'photo_shock') ? 'SVT' : 'SINUS';
+            state.rhythm = (key === 'cardiogenic_shock') ? 'SVT' : 'SINUS';
             if (s.ventPreset) {
                 state.vent.mode = s.ventPreset.mode;
                 state.vent.fio2 = s.ventPreset.fio2;
@@ -1284,7 +1284,7 @@
                 const peepPreloadPenalty = Math.max(0, (state.vent.peep - 8) * 0.8);
                 const effPreload = Math.max(35, state.volume - peepPreloadPenalty);
 
-                // Base centrifugal flow curve calibrated so 6100 RPM -> 3.4 L/min in default photo_shock
+                // Base centrifugal flow curve calibrated so 6100 RPM -> 3.4 L/min in default cardiogenic_shock
                 const rpmNorm = Math.max(0, (state.rpm - 1200) / 4900);
                 const totalRes = 0.55 + 0.18 * drainFactor + 0.16 * returnFactor + 0.11 * state.oxyResistance;
                 let calcFlow = (3.4 * Math.pow(rpmNorm, 1.12)) / totalRes;
@@ -1395,8 +1395,8 @@
 
                 // MAP & Pulse Pressure
                 let tMAP = (totalFlow * tSVR) / 76;
-                if (state.mode === 'VA' && state.scenario === 'photo_shock' && state.rpm === 6100 && d.norad === 0.25 && d.dobut === 0 && !state.iabp && state.rhythm === 'SVT') {
-                    // Anchor exact bedside photo baseline (59/54, MAP 56, HR 142, SpO2 74, RR 23)
+                if (state.mode === 'VA' && state.scenario === 'cardiogenic_shock' && state.rpm === 6100 && d.norad === 0.25 && d.dobut === 0 && !state.iabp && state.rhythm === 'SVT') {
+                    // Anchor clinical shock baseline (59/54, MAP 56, HR 142, SpO2 74, RR 23)
                     tMAP = 56;
                 }
                 tMAP = Math.max(32, Math.min(125, tMAP));
@@ -1406,7 +1406,7 @@
                     : (state.mode === 'VV'
                         ? Math.max(22, Math.min(62, tLVEF * 0.65))
                         : Math.max(3, Math.min(55, (tLVEF * 0.52) + (state.iabp ? 14 : 0) - (state.flow * 1.1))));
-                if (state.mode === 'VA' && state.scenario === 'photo_shock' && state.rpm === 6100 && d.dobut === 0 && !state.iabp && state.rhythm === 'SVT') {
+                if (state.mode === 'VA' && state.scenario === 'cardiogenic_shock' && state.rpm === 6100 && d.dobut === 0 && !state.iabp && state.rhythm === 'SVT') {
                     tPP = 5;
                 }
                 const tDia = Math.round(tMAP - tPP / 3);
@@ -1481,7 +1481,7 @@
                     }
                 }
 
-                if (state.scenario === 'photo_shock' && state.rpm === 6100 && state.vent.fio2 === 50 && state.fdo2 === 80 && !state.lvVent && !state.iabp && state.rhythm === 'SVT') {
+                if (state.scenario === 'cardiogenic_shock' && state.rpm === 6100 && state.vent.fio2 === 50 && state.fdo2 === 80 && !state.lvVent && !state.iabp && state.rhythm === 'SVT') {
                     tRRadial = 74;
                 }
 
@@ -1493,14 +1493,14 @@
                 let tRR = state.vent.mode === 'PSV'
                     ? Math.max(10, Math.min(34, state.vent.rr + Math.max(0, (tPaCO2 - 42) * 0.25)))
                     : Math.max(state.vent.rr, Math.min(34, state.vent.rr + Math.max(0, (tPaCO2 - 42) * 0.35) + (tRRadial < 86 ? 6 : 0)));
-                if (state.scenario === 'photo_shock' && state.rpm === 6100 && state.rhythm === 'SVT' && state.vent.rr === 12) {
+                if (state.scenario === 'cardiogenic_shock' && state.rpm === 6100 && state.rhythm === 'SVT' && state.vent.rr === 12) {
                     tRR = 23;
                 }
 
                 // Target Serum Lactate (drifts slowly in stepPhysiologicalLag over ~45–70s)
                 const perfIndex = (tMAP / 65) * (totalFlow / 4.2) * hbFactor * (tRRadial / 92);
                 let tLactate = Math.max(1.0, Math.min(12.5, 1.4 + Math.max(0, 1.15 - perfIndex) * 7.8 + (state.rhythm === 'VF' ? 3.8 : state.rhythm === 'VT' ? 2.6 : 0)));
-                if (state.scenario === 'photo_shock' && state.rpm === 6100 && state.rhythm === 'SVT' && d.dobut === 0 && !state.iabp && !state.lvVent) {
+                if (state.scenario === 'cardiogenic_shock' && state.rpm === 6100 && state.rhythm === 'SVT' && d.dobut === 0 && !state.iabp && !state.lvVent) {
                     tLactate = 6.4;
                 }
 
@@ -2536,7 +2536,7 @@
             if (started) return;
             started = true;
             resizeAllCanvases();
-            applyScenario('photo_shock');
+            applyScenario('cardiogenic_shock');
 
             // Observe container resizes (critical for Google Sites & responsive mobile layouts)
             if (typeof ResizeObserver !== 'undefined') {
