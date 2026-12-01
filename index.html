@@ -162,11 +162,11 @@
         <!-- =================================================================== -->
         <section id="col-monitor" class="xl:col-span-4 flex flex-col gap-2 xl:gap-1.5 min-h-0">
 
-            <!-- PHILIPS INTELLIVUE MX430 STYLE MULTIPARA MONITOR -->
+            <!-- ADISIM MULTIPARAMETER MONITOR -->
             <div id="monitor-bezel" class="bg-[#05070c] border-2 border-slate-600 rounded-xl p-1.5 flex-1 flex flex-col panel-glow min-h-[290px]">
                 <div class="flex items-center justify-between border-b border-slate-700 pb-1 mb-1 shrink-0">
                     <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-extrabold tracking-wider text-white">IntelliVue <span class="text-slate-300">MX430</span></span>
+                        <span class="text-xs font-extrabold tracking-wider text-white">ADISIM <span class="text-slate-300">Multipara Monitor</span></span>
                         <span id="mon-rhythm" class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-emerald-300 border border-slate-700">SV Tach</span>
                         <span id="mon-lag-badge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-500/60 animate-pulse">Physio Lag…</span>
                     </div>
@@ -476,20 +476,20 @@
         </section>
 
         <!-- =================================================================== -->
-        <!-- COLUMN 3 (RIGHT, 4 cols): XENIOS + SECHRIST + MAQUET VENTILATOR     -->
+        <!-- COLUMN 3 (RIGHT, 4 cols): ECMO CONSOLE + GAS BLENDER + VENTILATOR   -->
         <!-- =================================================================== -->
         <section id="col-console" class="xl:col-span-4 flex flex-col gap-2 xl:gap-1.5 min-h-0">
 
-            <!-- XENIOS / NOVALUNG CONSOLE REPLICA -->
+            <!-- ADISIM CENTRIFUGAL ECMO CONSOLE -->
             <div class="bg-[#181c24] border-2 border-slate-600 rounded-xl p-1.5 flex-1 flex flex-col panel-glow min-h-0">
                 <div class="flex items-center justify-between border-b border-slate-700 pb-1 mb-1 shrink-0">
                     <div>
-                        <span class="text-base font-extrabold tracking-tight text-orange-400">novalung</span>
-                        <span class="text-[11px] font-semibold text-slate-200 ml-1">XENIOS Console</span>
+                        <span class="text-base font-extrabold tracking-tight text-orange-400">ADISIM</span>
+                        <span class="text-[11px] font-semibold text-slate-200 ml-1">ECMO Console</span>
                     </div>
                     <div class="flex items-center gap-2 mono text-xs text-slate-100">
                         <span>T1: <strong class="text-sky-300">35.3°C</strong></span>
-                        <span id="xenios-status" class="px-1.5 py-0.5 rounded bg-emerald-600/35 text-emerald-200 border border-emerald-400/60 font-extrabold text-[11px]">RUNNING</span>
+                        <span id="console-status" class="px-1.5 py-0.5 rounded bg-emerald-600/35 text-emerald-200 border border-emerald-400/60 font-extrabold text-[11px]">RUNNING</span>
                     </div>
                 </div>
 
@@ -501,17 +501,17 @@
                                 <span class="text-orange-400 font-bold">● L/min</span>
                             </div>
                             <div class="mono text-3xl font-extrabold text-white tracking-tight leading-none mt-0.5">
-                                <span id="xen-flow">3.4</span> <span class="text-xs font-semibold text-slate-300">L/m</span>
+                                <span id="con-flow">3.4</span> <span class="text-xs font-semibold text-slate-300">L/m</span>
                             </div>
                         </div>
 
                         <div class="bg-[#0d1117] border border-slate-600 rounded-lg px-2 py-1">
                             <div class="flex justify-between items-center text-[11px] font-semibold text-slate-200">
-                                <span>Speed (DP3)</span>
+                                <span>Pump Speed</span>
                                 <span class="mono text-[10px] text-slate-300">500–10k</span>
                             </div>
                             <div class="mono text-2xl font-extrabold text-sky-300 leading-none mt-0.5">
-                                <span id="xen-rpm">6100</span> <span class="text-xs font-semibold text-slate-300">rpm</span>
+                                <span id="con-rpm">6100</span> <span class="text-xs font-semibold text-slate-300">rpm</span>
                             </div>
                         </div>
                     </div>
@@ -519,19 +519,19 @@
                     <div class="col-span-6 flex flex-col justify-between gap-1">
                         <div id="box-p1" class="bg-[#0d1117] border border-slate-600 rounded-md px-2 py-0.5 flex items-center justify-between">
                             <span class="text-xs font-extrabold text-blue-300">p1 <span class="font-semibold text-slate-300">(Ven)</span></span>
-                            <div class="mono text-base font-extrabold text-white"><span id="xen-p1">-40</span> <span class="text-[10px] text-slate-300">mmHg</span></div>
+                            <div class="mono text-base font-extrabold text-white"><span id="con-p1">-40</span> <span class="text-[10px] text-slate-300">mmHg</span></div>
                         </div>
                         <div id="box-p2" class="bg-[#0d1117] border border-slate-600 rounded-md px-2 py-0.5 flex items-center justify-between">
                             <span class="text-xs font-extrabold text-cyan-300">p2 <span class="font-semibold text-slate-300">(Pre)</span></span>
-                            <div class="mono text-base font-extrabold text-white"><span id="xen-p2">213</span> <span class="text-[10px] text-slate-300">mmHg</span></div>
+                            <div class="mono text-base font-extrabold text-white"><span id="con-p2">213</span> <span class="text-[10px] text-slate-300">mmHg</span></div>
                         </div>
                         <div id="box-p3" class="bg-[#0d1117] border border-slate-600 rounded-md px-2 py-0.5 flex items-center justify-between">
                             <span class="text-xs font-extrabold text-fuchsia-300">p3 <span class="font-semibold text-slate-300">(Post)</span></span>
-                            <div class="mono text-base font-extrabold text-white"><span id="xen-p3">169</span> <span class="text-[10px] text-slate-300">mmHg</span></div>
+                            <div class="mono text-base font-extrabold text-white"><span id="con-p3">169</span> <span class="text-[10px] text-slate-300">mmHg</span></div>
                         </div>
                         <div id="box-dp" class="bg-[#0d1117] border border-slate-600 rounded-md px-2 py-0.5 flex items-center justify-between">
                             <span class="text-xs font-extrabold text-amber-300">Δp <span class="font-semibold text-slate-300">(p2-p3)</span></span>
-                            <div class="mono text-sm font-extrabold text-amber-200"><span id="xen-dp">44</span> <span class="text-[10px] text-slate-300">mmHg</span></div>
+                            <div class="mono text-sm font-extrabold text-amber-200"><span id="con-dp">44</span> <span class="text-[10px] text-slate-300">mmHg</span></div>
                         </div>
                     </div>
                 </div>
@@ -565,10 +565,10 @@
                 </div>
             </div>
 
-            <!-- SECHRIST 3500 AIR-OXYGEN MIXER -->
+            <!-- AIR-OXYGEN GAS BLENDER -->
             <div class="bg-slate-900 border border-slate-600 rounded-xl px-2 py-1.5 shrink-0">
                 <div class="flex items-center justify-between mb-1">
-                    <span class="text-xs font-extrabold tracking-wide text-sky-300">SECHRIST 3500 <span class="text-slate-200 font-semibold">Blender</span></span>
+                    <span class="text-xs font-extrabold tracking-wide text-sky-300">ADISIM <span class="text-slate-200 font-semibold">Air-O₂ Gas Blender</span></span>
                     <span class="mono text-xs font-bold text-teal-200">Post-Oxy SO₂: <strong id="lbl-spost-mini" class="text-white">99%</strong></span>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -593,12 +593,12 @@
                 </div>
             </div>
 
-            <!-- MAQUET SERVO-U MECHANICAL VENTILATOR MODULE (WITH PSV MODE) -->
+            <!-- ADISIM ICU MECHANICAL VENTILATOR MODULE (WITH PSV MODE) -->
             <div class="bg-[#0d161b] border-2 border-teal-600/80 rounded-xl p-1.5 shrink-0 panel-glow">
                 <div class="flex items-center justify-between border-b border-teal-800 pb-1 mb-1">
                     <div class="flex items-center gap-1.5">
-                        <span class="text-sm font-extrabold tracking-wider text-teal-300">MAQUET</span>
-                        <span class="text-[11px] text-slate-200 font-bold">SERVO-U</span>
+                        <span class="text-sm font-extrabold tracking-wider text-teal-300">ADISIM</span>
+                        <span class="text-[11px] text-slate-200 font-bold">ICU Ventilator</span>
                     </div>
                     <select id="vent-mode" onchange="onVentModeChange(this.value)" class="bg-slate-950 border border-teal-500 text-white text-xs font-bold rounded px-2 py-0.5 focus:outline-none">
                         <option value="PC">PC (Pressure Control)</option>
@@ -782,7 +782,7 @@
         };
         const MONITOR_LAG_MS = 3200;
 
-        // Scrolling trend history for Xenios Console (60 samples)
+        // Scrolling trend history for ECMO Console (60 samples)
         const trendHistory = [];
         for (let i = 0; i < 60; i++) {
             trendHistory.push({ flow: 3.4, p1: -40, p2: 213, p3: 169 });
@@ -838,7 +838,7 @@
                 lvVent: false, iabp: false,
                 drugs: { norad: 0.05, vaso: 0.0, dobut: 0.0, adren: 0.0, dopa: 0.0 },
                 oxyResistance: 1.20, oxyEfficiency: 0.99, recircFraction: 0.12,
-                note: '<strong class="text-sky-300">VV-ECMO Severe ARDS:</strong> Native heart maintains pulsatile MAP while ECMO oxygenates venous blood and clears CO₂ under Maquet Lung-Rest ventilation.'
+                note: '<strong class="text-sky-300">VV-ECMO Severe ARDS:</strong> Native heart maintains pulsatile MAP while ECMO oxygenates venous blood and clears CO₂ under Lung-Rest mechanical ventilation.'
             },
             vv_high_co: {
                 mode: 'VV', drainSite: 'fem_v', drainSize: 25, returnSite: 'ij_v_ret', returnSize: 19,
@@ -855,7 +855,7 @@
                 drugs: { norad: 0.05, vaso: 0.0, dobut: 0.0, adren: 0.0, dopa: 0.0 },
                 oxyResistance: 1.15, oxyEfficiency: 0.99, recircFraction: 0.10,
                 ventPreset: { mode: 'REST', fio2: 40, peep: 5, rr: 8, pinsp: 10 },
-                note: '<strong class="text-teal-300">VV-ECMO Near-Fatal Status Asthmaticus:</strong> Severe hypercapnic acidosis (PaCO₂ &gt;60 mmHg) on ultra-protective Maquet settings (RR 8, PEEP 5). Gradually step up <strong>Sweep Gas</strong> to clear CO₂ safely!'
+                note: '<strong class="text-teal-300">VV-ECMO Near-Fatal Status Asthmaticus:</strong> Severe hypercapnic acidosis (PaCO₂ &gt;60 mmHg) on ultra-protective ventilator settings (RR 8, PEEP 5). Gradually step up <strong>Sweep Gas</strong> to clear CO₂ safely!'
             },
             vv_weaning: {
                 mode: 'VV', drainSite: 'fem_v', drainSize: 25, returnSite: 'ij_v_ret', returnSize: 19,
@@ -864,7 +864,7 @@
                 drugs: { norad: 0.0, vaso: 0.0, dobut: 0.0, adren: 0.0, dopa: 0.0 },
                 oxyResistance: 1.25, oxyEfficiency: 0.98, recircFraction: 0.10,
                 ventPreset: { mode: 'PSV', fio2: 40, peep: 8, rr: 14, pinsp: 10 },
-                note: '<strong class="text-emerald-300">VV-ECMO Recovery &amp; Sweep-Off Weaning Trial:</strong> Recovering lungs (84%) on Maquet <strong>PSV</strong> mode (PS 10, PEEP 8, FiO₂ 40%). With Sweep at 0.5 L/min &amp; FdO₂ 21%, evaluate SpO₂ (&gt;94%) and PaCO₂ stability.'
+                note: '<strong class="text-emerald-300">VV-ECMO Recovery &amp; Sweep-Off Weaning Trial:</strong> Recovering lungs (84%) on <strong>PSV</strong> ventilator mode (PS 10, PEEP 8, FiO₂ 40%). With Sweep at 0.5 L/min &amp; FdO₂ 21%, evaluate SpO₂ (&gt;94%) and PaCO₂ stability.'
             },
             hypovolemia: {
                 mode: 'VA', drainSite: 'fem_v', drainSize: 21, returnSite: 'fem_a', returnSize: 17,
@@ -880,7 +880,7 @@
                 lvVent: false, iabp: false,
                 drugs: { norad: 0.15, vaso: 0.0, dobut: 0.0, adren: 0.0, dopa: 0.0 },
                 oxyResistance: 7.5, oxyEfficiency: 0.42, recircFraction: 0.0,
-                note: '<strong class="text-red-300">Oxygenator Thrombosis / Failure:</strong> Clots inside the Novalung fibers spike p2 (&gt;280 mmHg) and Δp (&gt;100 mmHg). Blood exits the oxygenator dark maroon despite 100% FdO₂.'
+                note: '<strong class="text-red-300">Oxygenator Thrombosis / Failure:</strong> Clots inside the oxygenator fibers spike p2 (&gt;280 mmHg) and Δp (&gt;100 mmHg). Blood exits the oxygenator dark maroon despite 100% FdO₂.'
             },
             recirculation: {
                 mode: 'VV', drainSite: 'fem_v', drainSize: 23, returnSite: 'ij_v_ret', returnSize: 19,
@@ -1290,7 +1290,7 @@
             document.getElementById('lbl-lv').innerText    = state.baseLV;
             document.getElementById('lbl-lung').innerText  = state.baseLung;
 
-            // 2. Maquet SERVO-U Ventilator Mechanics (PC, VC, PSV, SIMV, REST)
+            // 2. ICU Ventilator Mechanics (PC, VC, PSV, SIMV, REST)
             const lungCompliance = 20 + (state.baseLung / 100) * 35; // mL/cmH2O
             if (state.vent.mode === 'VC') {
                 state.vent.ppeak = Math.round(state.vent.peep + (state.vent.vte / lungCompliance) + 4);
@@ -1315,7 +1315,7 @@
             document.getElementById('vent-mv').innerText       = state.vent.mv.toFixed(1);
             document.getElementById('vent-ie').innerText       = state.vent.mode === 'PSV' ? 'Spont' : (state.vent.rr > 20 ? '1:1.5' : '1:2.0');
 
-            // 3. Cannula Hydraulics & Xenios Console Pressures (Instantaneous circuit response)
+            // 3. Cannula Hydraulics & ECMO Console Pressures (Instantaneous circuit response)
             const drainFactor = Math.pow(23 / state.drainSize, 1.85) * (state.drainSite === 'ra_central' ? 0.55 : 1.0);
             const returnFactor = Math.pow(17 / state.returnSize, 2.15) *
                 (state.returnSite === 'aorta_central' ? 0.52 : (state.returnSite === 'ij_v_ret' ? 0.58 : (state.returnSite === 'vav_split' ? 0.78 : 1.0)));
@@ -1429,7 +1429,6 @@
                 const ecmoShare = Math.min(0.92, effECMO / qTotal);
                 const avDiff = Math.min(34, Math.max(13, (22 * vo2Demand) / (Math.max(0.55, hbFactor) * Math.max(0.72, qTotal / 5.0))));
 
-                // Solve steady-state arterial saturation SaO2 = (lungFrac*lungCapSat + (1-lungFrac)*(ecmoShare*tSPostOxy - (1-ecmoShare)*avDiff)) / (1 - (1-lungFrac)*(1-ecmoShare))
                 const shuntFrac = 1 - lungFrac;
                 const denom = Math.max(0.08, 1 - shuntFrac * (1 - ecmoShare));
                 const saO2 = (lungFrac * lungCapSat + shuntFrac * (ecmoShare * tSPostOxy - (1 - ecmoShare) * avDiff)) / denom;
@@ -1445,7 +1444,7 @@
                 const baseSvO2 = Math.min(82, Math.max(32, 86 - avDiff + (calcFlow - 3.0) * 3.5));
 
                 if (state.mode === 'VAV') {
-                    // VA-V Hybrid: venous return branch pre-oxygenates RA/PA blood before it reaches the lungs & LV!
+                    // VA-V Hybrid: venous return branch pre-oxygenates RA/PA blood before it reaches the lungs & LV
                     const qPulm = Math.max(1.8, nativeCO + venReturnFlow);
                     const venShare = Math.min(0.75, venReturnFlow / qPulm);
                     const paSat = baseSvO2 * (1 - venShare) + tSPostOxy * venShare;
@@ -1464,7 +1463,6 @@
                     // Peripheral VA-ECMO (Femoral Artery retrograde return): dynamic Aortic Mixing Zone (Watershed)
                     const lvEjectedSat = lungFrac * lungCapSat + (1 - lungFrac) * baseSvO2;
                     tWatershed = Math.min(0.90, Math.max(0.08, (nativeCO * 1.15) / Math.max(0.6, nativeCO * 1.15 + artFlow)));
-                    // As watershed shifts distally (>0.22), aortic arch & R. Radial artery increasingly receive native LV blood
                     const archNativeWeight = Math.min(1.0, Math.max(0.0, (tWatershed - 0.12) / 0.42));
                     tUpperSpO2 = Math.min(100, Math.max(54, lvEjectedSat * archNativeWeight + tSPostOxy * (1 - archNativeWeight)));
                     tLowerSpO2 = tSPostOxy;
@@ -1472,7 +1470,7 @@
                 }
             }
 
-            // PaCO2 & ETCO2 (Combined Sechrist Sweep + Maquet Minute Ventilation clearance)
+            // PaCO2 & ETCO2 (Combined Gas Blender Sweep + Ventilator Minute Ventilation clearance)
             const effSweep = state.sweep * state.oxyEfficiency;
             const ventClearance = (state.vent.mv * lungFrac) * 0.72;
             const totalCO2Clearance = Math.max(0.9, effSweep + ventClearance);
@@ -1529,7 +1527,7 @@
                 if (lagBadge) lagBadge.classList.remove('hidden');
             }
 
-            // Immediately update Xenios Console & Circuit Header
+            // Immediately update ECMO Console & Circuit Header
             updateConsoleDOM();
             updateMonitorDOM();
         }
@@ -1562,12 +1560,12 @@
         }
 
         function updateConsoleDOM() {
-            document.getElementById('xen-flow').innerText = state.flow.toFixed(1);
-            document.getElementById('xen-rpm').innerText  = state.rpm;
-            document.getElementById('xen-p1').innerText   = state.p1;
-            document.getElementById('xen-p2').innerText   = state.p2;
-            document.getElementById('xen-p3').innerText   = state.p3;
-            document.getElementById('xen-dp').innerText   = state.deltaP;
+            document.getElementById('con-flow').innerText = state.flow.toFixed(1);
+            document.getElementById('con-rpm').innerText  = state.rpm;
+            document.getElementById('con-p1').innerText   = state.p1;
+            document.getElementById('con-p2').innerText   = state.p2;
+            document.getElementById('con-p3').innerText   = state.p3;
+            document.getElementById('con-dp').innerText   = state.deltaP;
 
             const mobFlow = document.getElementById('mob-flow');
             const mobRpm = document.getElementById('mob-rpm');
@@ -1585,7 +1583,7 @@
                 ? 'bg-red-950/90 border border-red-400 rounded-md px-2 py-0.5 flex items-center justify-between animate-pulse'
                 : 'bg-[#0d1117] border border-slate-600 rounded-md px-2 py-0.5 flex items-center justify-between';
 
-            const statusEl = document.getElementById('xenios-status');
+            const statusEl = document.getElementById('console-status');
             if (state.chatter) {
                 statusEl.innerText = 'SUCTION ALARM';
                 statusEl.className = 'px-1.5 py-0.5 rounded bg-red-600 text-white font-extrabold text-[11px] animate-pulse';
@@ -1782,7 +1780,7 @@
             const ctx = new AudioCtx();
             audioEngine.ctx = ctx;
 
-            // Continuous subtle centrifugal DP3 pump hum
+            // Continuous subtle centrifugal pump hum
             const osc = ctx.createOscillator();
             const filter = ctx.createBiquadFilter();
             const gain = ctx.createGain();
@@ -1922,7 +1920,7 @@
         }
 
         // =========================================================================
-        // 7. CANVAS RENDERING: MONITOR, ANATOMICAL CIRCUIT & XENIOS TREND
+        // 7. CANVAS RENDERING: MONITOR, ANATOMICAL CIRCUIT & CONSOLE TREND
         // =========================================================================
         const monCanvas = document.getElementById('monitorCanvas');
         const monCtx = monCanvas.getContext('2d');
@@ -1979,7 +1977,7 @@
             lastMonPts = null;
         }
 
-        // --- A. PHILIPS INTELLIVUE LIVE SWEEPING WAVEFORMS ---
+        // --- A. ADISIM MULTIPARA LIVE SWEEPING WAVEFORMS ---
         function drawMonitorStep(dt) {
             const w = monCanvas.width;
             const h = monCanvas.height;
@@ -1999,9 +1997,6 @@
             respPhase = (respPhase + (Math.max(6, state.rr) / 60) * dt) % 1;
 
             // Trigger SpO2-pitched QRS beep right at R-wave peak
-            if (lastQrsPhase > 0.25 && cardiacPhase <= 0.25) {
-                // Wrapped around
-            }
             if (lastQrsPhase < 0.20 && cardiacPhase >= 0.20) {
                 playQRSBeep();
             }
@@ -2099,7 +2094,7 @@
             monSweepX = nextX;
         }
 
-        // --- B. ANATOMICAL HUMAN + 4-CHAMBER HEART + NOVALUNG CIRCUIT + WATERSHED + VA-V ---
+        // --- B. ANATOMICAL HUMAN + 4-CHAMBER HEART + ECMO CIRCUIT + WATERSHED + VA-V ---
         function drawCircuit(dt) {
             const w = cirCanvas.width;
             const h = cirCanvas.height;
@@ -2116,7 +2111,7 @@
             const ulCol  = satToBloodColor(state.rRadialSpO2);
             const chatterJit = state.chatter ? (Math.sin(performance.now() * 0.055) * 3.0) : 0;
 
-            // Layout coordinates (Left side: Human body, Right side: DP3 Pump & Novalung Oxygenator)
+            // Layout coordinates (Left side: Human body, Right side: Centrifugal Pump & Membrane Oxygenator)
             const bodyX = w * 0.31;
             const headY = h * 0.10;
             const chestY = h * 0.38;
@@ -2173,7 +2168,7 @@
             ctx.lineTo(vcX, groinY);   // IVC -> Femoral Vein
             ctx.stroke();
 
-            // Aortic Arch + Descending Aorta (Color gradient showing North-South Mixing Zone in Peripheral VA!)
+            // Aortic Arch + Descending Aorta (Color gradient showing North-South Mixing Zone in Peripheral VA)
             const isPeriphVA = (state.mode === 'VA' && state.returnSite === 'fem_a');
             const wsY = h * 0.28 + state.watershedPos * (groinY - h * 0.30);
 
@@ -2195,7 +2190,7 @@
             ctx.lineTo(aoX, groinY);
             ctx.stroke();
 
-            // Carotid / Arch branch to brain (shows upper body oxygenation color!)
+            // Carotid / Arch branch to brain (shows upper body oxygenation color)
             ctx.strokeStyle = ulCol;
             ctx.lineWidth = 3.5;
             ctx.beginPath();
@@ -2331,7 +2326,7 @@
                 ctx.restore();
             }
 
-            // Drainage Line (Patient -> DP3 Pump)
+            // Drainage Line (Patient -> Centrifugal Pump)
             const drainStart = state.drainSite === 'ra_central'
                 ? [bodyX - heartR * 0.4, chestY - heartR * 0.2]
                 : (state.drainSite === 'ij_v' ? [vcX, h * 0.19] : [vcX, groinY]);
@@ -2349,12 +2344,12 @@
 
             // Return Line (Oxygenator -> Patient)
             if (state.mode === 'VAV') {
-                // Y-connector splitting post-oxy oxygenated blood to BOTH Femoral Artery AND R. IJ Vein!
+                // Y-connector splitting post-oxy oxygenated blood to BOTH Femoral Artery AND R. IJ Vein
                 const splitX = w * 0.56;
                 const splitY = h * 0.25;
                 // Main trunk from Oxy to Y-split
                 drawAnimatedTube([[oxyX - 18, oxyY - 18], [splitX, splitY]], artCol, 7.5, 'rgba(254, 202, 202, 0.9)');
-                // Upper Venous Limb -> R. IJ Vein (pre-oxygenates right heart!)
+                // Upper Venous Limb -> R. IJ Vein (pre-oxygenates right heart)
                 drawAnimatedTube([[splitX, splitY], [w * 0.44, h * 0.16], [vcX, h * 0.19]], artCol, 5.5, 'rgba(240, 171, 252, 0.95)');
                 // Lower Arterial Limb -> Femoral Artery
                 drawAnimatedTube([[splitX, splitY], [w * 0.54, h * 0.65], [aoX, groinY]], artCol, 6.2, 'rgba(254, 202, 202, 0.9)');
@@ -2381,7 +2376,7 @@
                 ], artCol, 7.5, 'rgba(254, 202, 202, 0.92)');
             }
 
-            // 8. Novalung XLung Oxygenator Drum (Shows Venous -> Arterial color shift!)
+            // 8. Membrane Oxygenator Drum (Shows Venous -> Arterial color shift)
             const oxyW = 46, oxyH = 68;
             const oxyGrad = ctx.createLinearGradient(0, oxyY + oxyH / 2, 0, oxyY - oxyH / 2);
             oxyGrad.addColorStop(0, venCol);
@@ -2405,11 +2400,11 @@
             ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 8.5px JetBrains Mono, monospace';
             ctx.textAlign = 'center';
-            ctx.fillText('XLung', oxyX, oxyY - 4);
+            ctx.fillText('OXY', oxyX, oxyY - 4);
             ctx.fillStyle = '#fde68a';
             ctx.fillText(`Δp ${state.deltaP}`, oxyX, oxyY + 8);
 
-            // 9. DP3 Centrifugal Pump Head with Spinning Impeller
+            // 9. Centrifugal Pump Head with Spinning Impeller
             ctx.save();
             ctx.translate(pumpX, pumpY);
             ctx.beginPath();
@@ -2446,7 +2441,7 @@
             ctx.fillText(`LL ${Math.round(state.femoralSpO2)}%`, bodyX + w * 0.08, groinY + 12);
         }
 
-        // --- C. XENIOS MULTI-CHANNEL LIVE TREND GRAPH ---
+        // --- C. ECMO CONSOLE MULTI-CHANNEL LIVE TREND GRAPH ---
         function drawTrend() {
             const w = trdCanvas.width;
             const h = trdCanvas.height;
@@ -2487,7 +2482,7 @@
         }
 
         // =========================================================================
-        // 8. MAIN ANIMATION LOOP & GOOGLE SITES-SAFE INITIALIZATION
+        // 8. MAIN ANIMATION LOOP & SANDBOX-SAFE INITIALIZATION
         // =========================================================================
         function animationLoop(now) {
             try {
@@ -2517,7 +2512,7 @@
             requestAnimationFrame(animationLoop);
         }
 
-        // Explicit global bindings for Google Sites / sandboxed iframe safety
+        // Explicit global bindings for embedded iframe safety
         window.setMode = setMode;
         window.stepVavSplit = stepVavSplit;
         window.applyScenario = applyScenario;
